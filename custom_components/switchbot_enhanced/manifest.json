@@ -41,7 +41,7 @@
   "loggers": ["switchbot"],
   "quality_scale": "gold",
   "requirements": [
-    "PySwitchbot@git+https://github.com/RReverser/pySwitchbot.git@56efcaba8928b4a901d8d39a6acd2931f459620d"
+    "PySwitchbot@git+https://github.com/RReverser/pySwitchbot.git@c1b07311efd344ed9c4f49e44b82195084af6c9f"
   ],
   "version": "2.0.0"
 }
