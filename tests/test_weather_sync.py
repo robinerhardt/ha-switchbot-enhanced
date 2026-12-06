@@ -1,0 +1,154 @@
+"""Tests for optional Home Assistant weather synchronization."""
+
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from custom_components.switchbot_enhanced._vendor import switchbot
+from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDisplaySource
+from custom_components.switchbot_enhanced.const import (
+    CONF_WEATHER_ENTITY,
+    CONF_WEATHER_RESTORE_SOURCE,
+    CONF_WEATHER_STALE_AFTER,
+)
+from custom_components.switchbot_enhanced.weather_sync import (
+    WeatherSynchronizer,
+    async_setup_weather_sync,
+    weather_values,
+)
+from homeassistant.const import UnitOfTemperature
+from homeassistant.core import CoreState
+
+
+def test_weather_values_converts_fahrenheit_and_skips_missing_or_invalid():
+    """Convert valid units and leave missing or unsupported values out."""
+    values = weather_values(
+        {
+            "condition": "partlycloudy",
+            "temperature": 68,
+            "temperature_unit": UnitOfTemperature.FAHRENHEIT,
+            "humidity": 100,
+        },
+        UnitOfTemperature.CELSIUS,
+    )
+
+    assert values == {
+        "icon": switchbot.MeterProWeatherIcon.PARTLY_CLOUDY,
+        "temperature_c": pytest.approx(20),
+    }
+    assert weather_values({"temperature": True, "humidity": 0}, "°C") == {}
+
+
+@pytest.mark.parametrize("ha_state,reachable", [(CoreState.starting, True), (CoreState.running, False)])
+async def test_stale_weather_does_not_write_when_ha_or_ble_unavailable(
+    ha_state, reachable
+):
+    """Stale cleanup requires both a running core and a reachable BLE device."""
+    now = datetime.now(timezone.utc)
+    state = SimpleNamespace(
+        last_updated=now - timedelta(hours=4), state="sunny", attributes={}
+    )
+    device = MagicMock(spec=switchbot.SwitchbotMeterProCO2)
+    device.get_device_settings = AsyncMock()
+    device.set_weather = AsyncMock()
+    coordinator = MagicMock(
+        device=device,
+        ble_device=SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
+        config_entry=SimpleMockEntry(
+            {
+                CONF_WEATHER_ENTITY: "weather.home",
+                CONF_WEATHER_STALE_AFTER: 180,
+            }
+        ),
+        device_name="Meter Pro CO2",
+    )
+    hass = MagicMock()
+    hass.state = ha_state
+    hass.states.get.return_value = state
+    synchronizer = WeatherSynchronizer(hass, coordinator)
+
+    with patch(
+        "custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
+        return_value=object() if reachable else None,
+    ):
+        await synchronizer.async_update(now)
+
+    device.get_device_settings.assert_not_awaited()
+    device.set_weather.assert_not_awaited()
+
+
+class SimpleMockEntry:
+    """Small config entry stand-in used by scheduler unit tests."""
+
+    def __init__(self, options):
+        self.options = options
+
+
+async def test_stale_weather_hides_local_weather_slot_when_reachable():
+    """Hide a stale weather slot only when both guards pass."""
+    now = datetime.now(timezone.utc)
+    state = SimpleNamespace(
+        last_updated=now - timedelta(hours=4), state="sunny", attributes={}
+    )
+    device = MagicMock(spec=switchbot.SwitchbotMeterProCO2)
+    device.get_device_settings = AsyncMock(
+        return_value={
+            "display_slots": [
+                {"source": MeterProDisplaySource.LOCAL_WEATHER, "outdoor_icon": True}
+            ]
+        }
+    )
+    coordinator = MagicMock(
+        device=device,
+        ble_device=SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
+        config_entry=SimpleMockEntry(
+            {
+                CONF_WEATHER_ENTITY: "weather.home",
+                CONF_WEATHER_STALE_AFTER: 180,
+                CONF_WEATHER_RESTORE_SOURCE: False,
+            }
+        ),
+        device_name="Meter Pro CO2",
+    )
+    hass = MagicMock()
+    hass.state = CoreState.running
+    hass.states.get.return_value = state
+
+    with patch(
+        "custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
+        return_value=object(),
+    ):
+        await WeatherSynchronizer(hass, coordinator).async_update(now)
+
+    device.set_display_source.assert_awaited_once_with(
+        slot=1, source=MeterProDisplaySource.NONE, outdoor_icon=True
+    )
+    device.set_weather.assert_not_awaited()
+
+
+def test_weather_timer_uses_configured_interval_and_is_opt_in(
+    mock_meter_pro_co2_coordinator,
+):
+    """The timer is absent by default and uses the UI interval when enabled."""
+    coordinator = mock_meter_pro_co2_coordinator
+    hass = MagicMock()
+    coordinator.config_entry.options = {
+        "weather_sync_enabled": False,
+        CONF_WEATHER_ENTITY: "weather.home",
+    }
+    with patch(
+        "custom_components.switchbot_enhanced.weather_sync.async_track_time_interval"
+    ) as track:
+        assert async_setup_weather_sync(hass, coordinator) is None
+        track.assert_not_called()
+
+        unsubscribe = MagicMock()
+        coordinator.config_entry.options.update(
+            {"weather_sync_enabled": True, "weather_update_interval": 15}
+        )
+        track.return_value = unsubscribe
+        assert async_setup_weather_sync(hass, coordinator) is unsubscribe
+
+    assert track.call_args.args[2] == timedelta(minutes=15)

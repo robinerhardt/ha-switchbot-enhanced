@@ -6,7 +6,10 @@ import logging
 from typing import override
 
 from custom_components.switchbot_enhanced._vendor import switchbot
-from custom_components.switchbot_enhanced._vendor.switchbot import MeterProWeatherIcon
+from custom_components.switchbot_enhanced._vendor.switchbot import (
+    MeterProDisplaySource,
+    MeterProWeatherIcon,
+)
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
@@ -61,6 +64,16 @@ WEATHER_OPTION_TO_ICON: dict[str, MeterProWeatherIcon] = {
 WEATHER_ICON_TO_OPTION: dict[MeterProWeatherIcon, str] = {
     icon: option for option, icon in WEATHER_OPTION_TO_ICON.items()
 }
+DISPLAY_SOURCE_OPTIONS = ["none", "sensor", "local_weather", "outdoor_meter"]
+DISPLAY_SOURCE_TO_OPTION: dict[str, MeterProDisplaySource] = {
+    "none": MeterProDisplaySource.NONE,
+    "sensor": MeterProDisplaySource.SENSOR,
+    "local_weather": MeterProDisplaySource.LOCAL_WEATHER,
+    "outdoor_meter": MeterProDisplaySource.OUTDOOR_METER,
+}
+DISPLAY_SOURCE_FROM_OPTION = {
+    value: key for key, value in DISPLAY_SOURCE_TO_OPTION.items()
+}
 
 
 async def async_setup_entry(
@@ -76,13 +89,14 @@ async def async_setup_entry(
             SwitchBotMeterProCO2TimeFormatSelect(coordinator),
             SwitchBotMeterProDateFormatSelect(coordinator),
             SwitchBotMeterProTemperatureUpdateIntervalSelect(coordinator),
-            SwitchBotMeterProWeatherConditionSelect(coordinator),
+            SwitchBotMeterProDisplaySourceSelect(coordinator),
         ]
         if isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
             entities.extend(
                 [
                     SwitchBotMeterProCO2BuzzerVolumeSelect(coordinator),
                     SwitchBotMeterProCO2UpdateIntervalSelect(coordinator),
+                    SwitchBotMeterProWeatherConditionSelect(coordinator),
                 ]
             )
         async_add_entities(entities)
@@ -120,6 +134,57 @@ class SwitchBotMeterProCO2TimeFormatSelect(
         self._attr_current_option = (
             TIME_FORMAT_12H if device_time["12h_mode"] else TIME_FORMAT_24H
         )
+
+
+class SwitchBotMeterProDisplaySourceSelect(
+    SwitchbotConnectionPolledEntity, SelectEntity
+):
+    """Select entity for the reliably readable second LCD profile source."""
+
+    _device: switchbot.SwitchbotMeterPro
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "display_source"
+    _attr_options = DISPLAY_SOURCE_OPTIONS
+
+    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
+        """Initialize the display source selector."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}_display_source"
+
+    @exception_handler
+    @override
+    async def async_select_option(self, option: str) -> None:
+        """Set profile 2's data source, preserving its current IN/OUT icon."""
+        settings = await self._device.get_device_settings()
+        slots = settings.get("display_slots", [])
+        current = slots[1] if len(slots) >= 2 else {}
+        await self._device.set_display_source(
+            slot=2,
+            source=DISPLAY_SOURCE_TO_OPTION[option],
+            outdoor_icon=bool(
+                current.get("outdoor_icon", option in ("outdoor_meter", "local_weather"))
+            ),
+        )
+        self._attr_current_option = option
+        self.async_write_ha_state()
+
+    @override
+    async def _async_read_value(self) -> None:
+        """Read profile 2's source from the device settings response."""
+        settings = await self._device.get_device_settings()
+        slots = settings.get("display_slots", [])
+        if len(slots) < 2:
+            return
+        source = slots[1].get("source")
+        if isinstance(source, MeterProDisplaySource):
+            self._attr_current_option = DISPLAY_SOURCE_FROM_OPTION.get(source)
+        elif isinstance(source, int):
+            try:
+                self._attr_current_option = DISPLAY_SOURCE_FROM_OPTION.get(
+                    MeterProDisplaySource(source)
+                )
+            except ValueError:
+                self._attr_current_option = None
 
 
 class SwitchBotMeterProDateFormatSelect(SwitchbotConnectionPolledEntity, SelectEntity):

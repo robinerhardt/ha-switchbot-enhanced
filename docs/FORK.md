@@ -35,8 +35,10 @@ review: `__init__.py`, `config_flow.py`, `coordinator.py`, `entity.py`,
 ## Sync SOP
 
 Repeat for each side. The weekly `upstream-watch` workflow posts the
-candidate lists into the tracking issue automatically; the steps below are
-for acting on them.
+candidate lists, the pinned source SHA parsed from `_vendor/README.md`, and the
+Meter Pro feature-branch HEAD into the tracking issue automatically. Review
+source differences before copying files; the vendored package is not a runtime
+dependency or git submodule. The steps below are for acting on candidates.
 
 ### A. HA core component
 

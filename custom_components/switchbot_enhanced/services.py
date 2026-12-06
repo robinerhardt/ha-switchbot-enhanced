@@ -116,10 +116,11 @@ async def async_meter_pro_set_weather(call: ServiceCall) -> None:
 
     entry = _async_get_switchbot_entry_for_device_id(call.hass, device_id)
     coordinator = entry.runtime_data
-    if not isinstance(coordinator.device, switchbot.SwitchbotMeterPro):
+    # Weather commands are implemented by the vendored library only for CO2.
+    if not isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
         raise ServiceValidationError(
             translation_domain=DOMAIN,
-            translation_key="not_meter_pro_device",
+            translation_key="weather_not_supported_device",
         )
 
     if call.hass:

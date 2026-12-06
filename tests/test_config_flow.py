@@ -1,0 +1,67 @@
+"""Config flow tests for the weather-sync options."""
+
+from unittest.mock import MagicMock
+
+import pytest
+
+from custom_components.switchbot_enhanced.config_flow import SwitchbotOptionsFlowHandler
+from custom_components.switchbot_enhanced.const import (
+    CONF_RETRY_COUNT,
+    CONF_WEATHER_ENTITY,
+    CONF_WEATHER_RESTORE_SOURCE,
+    CONF_WEATHER_STALE_AFTER,
+    CONF_WEATHER_SYNC_CLOCK,
+    CONF_WEATHER_SYNC_ENABLED,
+    CONF_WEATHER_UPDATE_INTERVAL,
+    DEFAULT_RETRY_COUNT,
+    DEFAULT_WEATHER_RESTORE_SOURCE,
+    DEFAULT_WEATHER_STALE_AFTER,
+    DEFAULT_WEATHER_SYNC_CLOCK,
+    DEFAULT_WEATHER_SYNC_ENABLED,
+    DEFAULT_WEATHER_UPDATE_INTERVAL,
+    SupportedModels,
+)
+
+
+def _options_flow(model: str, options: dict | None = None):
+    flow = SwitchbotOptionsFlowHandler()
+    flow.handler = "entry_id"
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_known_entry.return_value = MagicMock(
+        data={"sensor_type": model}, options=options or {}
+    )
+    return flow
+
+
+@pytest.mark.parametrize("model", [SupportedModels.METER_PRO_CO2])
+async def test_co2_options_include_safe_weather_defaults(model):
+    """New weather options default off and preserve the requested defaults."""
+    result = await _options_flow(model).async_step_init()
+    values = result["data_schema"]({})
+
+    assert values[CONF_RETRY_COUNT] == DEFAULT_RETRY_COUNT
+    assert values[CONF_WEATHER_SYNC_ENABLED] is DEFAULT_WEATHER_SYNC_ENABLED
+    assert values[CONF_WEATHER_UPDATE_INTERVAL] == DEFAULT_WEATHER_UPDATE_INTERVAL
+    assert values[CONF_WEATHER_STALE_AFTER] == DEFAULT_WEATHER_STALE_AFTER
+    assert values[CONF_WEATHER_SYNC_CLOCK] is DEFAULT_WEATHER_SYNC_CLOCK
+    assert values[CONF_WEATHER_RESTORE_SOURCE] is DEFAULT_WEATHER_RESTORE_SOURCE
+    assert CONF_WEATHER_ENTITY not in values
+    schema_keys = {getattr(key, "schema", key) for key in result["data_schema"].schema}
+    assert CONF_WEATHER_ENTITY in schema_keys
+
+
+async def test_regular_meter_options_do_not_offer_weather_sync():
+    """Weather automation is hidden for models without library support."""
+    result = await _options_flow(SupportedModels.METER_PRO).async_step_init()
+    values = result["data_schema"]({})
+
+    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
+
+
+async def test_enabling_weather_without_entity_keeps_options_open():
+    """The options flow requires a weather entity when sync is enabled."""
+    result = await _options_flow(SupportedModels.METER_PRO_CO2).async_step_init(
+        {CONF_WEATHER_SYNC_ENABLED: True, CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
+    )
+
+    assert result["errors"] == {"base": "weather_entity_required"}

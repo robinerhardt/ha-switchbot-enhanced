@@ -34,18 +34,31 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from .const import (
     CONF_ENCRYPTION_KEY,
     CONF_KEY_ID,
     CONF_RETRY_COUNT,
+    CONF_WEATHER_ENTITY,
+    CONF_WEATHER_RESTORE_SOURCE,
+    CONF_WEATHER_STALE_AFTER,
+    CONF_WEATHER_SYNC_CLOCK,
+    CONF_WEATHER_SYNC_ENABLED,
+    CONF_WEATHER_UPDATE_INTERVAL,
     CONNECTABLE_SUPPORTED_MODEL_TYPES,
     DEFAULT_RETRY_COUNT,
+    DEFAULT_WEATHER_RESTORE_SOURCE,
+    DEFAULT_WEATHER_STALE_AFTER,
+    DEFAULT_WEATHER_SYNC_CLOCK,
+    DEFAULT_WEATHER_SYNC_ENABLED,
+    DEFAULT_WEATHER_UPDATE_INTERVAL,
     DOMAIN,
     ENCRYPTED_MODELS,
     ENCRYPTED_SWITCHBOT_MODEL_TO_CLASS,
     NON_CONNECTABLE_SUPPORTED_MODEL_TYPES,
     SUPPORTED_MODEL_TYPES,
+    SupportedModels,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -455,9 +468,18 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage Switchbot options."""
+        errors: dict[str, str] = {}
         if user_input is not None:
             # Update common entity options for all other entities.
-            return self.async_create_entry(title="", data=user_input)
+            if (
+                self.config_entry.data.get(CONF_SENSOR_TYPE)
+                == SupportedModels.METER_PRO_CO2
+                and user_input.get(CONF_WEATHER_SYNC_ENABLED)
+                and not user_input.get(CONF_WEATHER_ENTITY)
+            ):
+                errors["base"] = "weather_entity_required"
+            else:
+                return self.async_create_entry(title="", data=user_input)
 
         options: dict[probatio.Optional, Any] = {
             probatio.Optional(
@@ -468,6 +490,53 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
             ): int
         }
 
+        if self.config_entry.data.get(CONF_SENSOR_TYPE) == SupportedModels.METER_PRO_CO2:
+            saved = self.config_entry.options
+            options.update(
+                {
+                    probatio.Optional(
+                        CONF_WEATHER_SYNC_ENABLED,
+                        default=saved.get(
+                            CONF_WEATHER_SYNC_ENABLED, DEFAULT_WEATHER_SYNC_ENABLED
+                        ),
+                    ): bool,
+                    (
+                        probatio.Optional(
+                            CONF_WEATHER_ENTITY,
+                            default=saved[CONF_WEATHER_ENTITY],
+                        )
+                        if saved.get(CONF_WEATHER_ENTITY)
+                        else probatio.Optional(CONF_WEATHER_ENTITY)
+                    ): EntitySelector(EntitySelectorConfig(domain="weather")),
+                    probatio.Optional(
+                        CONF_WEATHER_UPDATE_INTERVAL,
+                        default=saved.get(
+                            CONF_WEATHER_UPDATE_INTERVAL,
+                            DEFAULT_WEATHER_UPDATE_INTERVAL,
+                        ),
+                    ): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=1440)),
+                    probatio.Optional(
+                        CONF_WEATHER_STALE_AFTER,
+                        default=saved.get(
+                            CONF_WEATHER_STALE_AFTER, DEFAULT_WEATHER_STALE_AFTER
+                        ),
+                    ): probatio.All(probatio.Coerce(int), probatio.Range(min=15, max=10080)),
+                    probatio.Optional(
+                        CONF_WEATHER_SYNC_CLOCK,
+                        default=saved.get(
+                            CONF_WEATHER_SYNC_CLOCK, DEFAULT_WEATHER_SYNC_CLOCK
+                        ),
+                    ): bool,
+                    probatio.Optional(
+                        CONF_WEATHER_RESTORE_SOURCE,
+                        default=saved.get(
+                            CONF_WEATHER_RESTORE_SOURCE,
+                            DEFAULT_WEATHER_RESTORE_SOURCE,
+                        ),
+                    ): bool,
+                }
+            )
+
         return self.async_show_form(
-            step_id="init", data_schema=probatio.Schema(options)
+            step_id="init", data_schema=probatio.Schema(options), errors=errors
         )

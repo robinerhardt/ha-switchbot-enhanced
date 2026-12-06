@@ -28,6 +28,15 @@ def mock_meter_pro_device():
     dev.set_datetime = AsyncMock()
     dev.get_datetime = AsyncMock(return_value={"12h_mode": False})
     dev.set_weather = AsyncMock()
+    dev.get_device_settings = AsyncMock(
+        return_value={
+            "display_slots": [
+                {"source": switchbot.MeterProDisplaySource.SENSOR, "outdoor_icon": False},
+                {"source": switchbot.MeterProDisplaySource.LOCAL_WEATHER, "outdoor_icon": True},
+            ]
+        }
+    )
+    dev.set_display_source = AsyncMock()
     dev.set_temperature_update_interval = AsyncMock()
     dev.get_temperature_update_interval = AsyncMock(return_value=300)
     dev.refresh_measurements = AsyncMock()
