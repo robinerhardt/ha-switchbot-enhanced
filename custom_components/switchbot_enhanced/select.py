@@ -160,7 +160,6 @@ class SwitchBotMeterProDisplaySourceSelect(
         if option not in self.options:
             raise ValueError(f"Unsupported display source: {option}")
         async with self.coordinator.display_lock:
-            await self.coordinator.forget_slot(2)
             settings = await self._device.get_device_settings()
             slots = settings.get("display_slots", [])
             if len(slots) < 2:
@@ -179,6 +178,7 @@ class SwitchBotMeterProDisplaySourceSelect(
                     current.get("outdoor_icon", option in ("outdoor_meter", "local_weather"))
                 ),
             )
+            await self.coordinator.forget_slot(2)
         self._attr_current_option = option
         self.async_write_ha_state()
 

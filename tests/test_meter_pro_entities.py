@@ -766,3 +766,12 @@ async def test_parallel_calibration_preserves_both_offsets(mock_meter_pro_coordi
             changes.reverse()
         await asyncio.gather(*changes)
     assert stored == {"temperature_offset": 1.5, "humidity_offset": 5}
+
+
+async def test_failed_display_change_keeps_restore_state(mock_meter_pro_coordinator):
+    coord = mock_meter_pro_coordinator
+    entity = SwitchBotMeterProDisplaySourceSelect(coord)
+    coord.device.get_device_settings.return_value = {"display_slots": []}
+    with pytest.raises(ValueError, match="slot 2"):
+        await entity.async_select_option("outdoor_meter")
+    coord.forget_slot.assert_not_awaited()
