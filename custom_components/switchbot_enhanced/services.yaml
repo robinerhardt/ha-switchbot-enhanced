@@ -147,7 +147,7 @@ meter_pro_send_raw_command:
 
 meter_pro_read_history:
   name: Preview Meter Pro CO2 history
-  description: Read the first records in the device history range. Returns estimated Unix timestamps, temperature in °C, humidity in percent and CO2 in ppm.
+  description: Read a batch from the device history range. Returns estimated Unix timestamps, temperature in °C, humidity in percent and CO2 in ppm.
   fields:
     device_id:
       required: true
@@ -162,6 +162,39 @@ meter_pro_read_history:
           min: 1
           max: 64
           mode: box
+    offset:
+      name: First record index
+      default: 0
+      selector:
+        number: {min: 0, max: 65535, mode: box}
+
+meter_pro_import_history:
+  name: Import verified Meter Pro CO2 history
+  description: Queue complete past hours as separate external Recorder statistics.
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: switchbot_enhanced
+    limit:
+      name: Maximum records
+      default: 16
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
+    offset:
+      name: First record index
+      default: 0
+      selector:
+        number: {min: 0, max: 65535, mode: box}
+    preview_token:
+      name: Token from the verified preview
+      required: true
+      selector:
+        text:
 
 meter_pro_set_co2_alarm:
   name: Configure Meter Pro CO2 alarm

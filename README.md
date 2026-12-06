@@ -97,7 +97,18 @@ On the Meter Pro CO₂, weather data and the display source are separate setting
 
 ## Device history preview
 
-In Developer Tools → Actions, run `switchbot_enhanced.meter_pro_read_history` with the enhanced device ID. It returns the first 16 records in the reported range by default (limit 1–64). Timestamps are inferred from the range start and sampling interval. Compare a sample with the SwitchBot app before using the values. This manual preview does not backfill Home Assistant Recorder. Page order, partial pages and timestamps still need physical verification.
+For the Meter Pro CO₂, run `switchbot_enhanced.meter_pro_read_history` in **Developer Tools → Actions** with the enhanced device ID. The default preview returns 16 records starting at index 0. Use `offset` and `limit` (up to 64) to select a batch. The device supplies a range and sampling interval, from which the integration calculates Unix timestamps. Physical verification of page order and timing is pending.
+
+<details>
+<summary>Manually import a verified batch into Recorder</summary>
+
+1. Compare the preview’s timestamps, order and measurements with the SwitchBot app for the same period. If they differ, stop at the preview.
+2. Run `switchbot_enhanced.meter_pro_import_history` with the same device, offset and limit. Paste the returned `preview_token`. If the readings have changed, the action asks for a new preview.
+3. The action queues minimum, mean and maximum values for temperature, humidity and CO₂ in three separate external statistics. Its response lists their IDs and the number of complete UTC hours queued. Existing sensor history stays separate. Repeating an import updates the same hourly rows.
+
+Only finished hours containing every expected sample are eligible. Use overlapping batches at hour boundaries. If one hour contains more than 64 samples, this bounded import cannot cover it. Recorder must be enabled. Imports run only when you invoke the action.
+
+</details>
 
 <details>
 <summary>Manual weather actions, YAML automation and display reset</summary>

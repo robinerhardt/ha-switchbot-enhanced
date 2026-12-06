@@ -1,6 +1,10 @@
 """Services for the SwitchBot Meter Pro integration."""
 
 import contextlib
+import hashlib
+import json
+from datetime import UTC, datetime
+from itertools import groupby
 try:
     import probatio as vol
 except ImportError:
@@ -289,19 +293,77 @@ async def async_read_history(call: ServiceCall) -> ServiceResponse:
             raise ServiceValidationError("Device is unavailable")
         device._device = ble
         meta = await device.get_history_range()
-        count = min(call.data["limit"], meta["total_records"])
+        offset = call.data.get("offset", 0)
+        count = max(0, min(call.data["limit"], meta["total_records"] - offset, 65536 - offset))
         records = []
         if count and (meta["step_seconds"] <= 0 or meta["start_time"] > meta["end_time"]):
             raise ServiceValidationError("Invalid history range")
-        for index in range(0, count, 4):
-            size = min(4, count - index)
+        for index in range(offset, offset + count, 4):
+            size = min(4, offset + count - index)
             page = await device.get_history_page(index, size)
             if len(page) not in (9, 18) or len(page) // 9 * 2 < size:
                 raise ServiceValidationError("Incomplete history page")
             records.extend(parse_history_chunk(page, meta["start_time"], meta["step_seconds"], index)[:size])
         if any(row["humidity"] > 100 or row["timestamp"] > meta["end_time"] for row in records):
             raise ServiceValidationError("History data falls outside expected bounds")
-        return {"range": meta, "records": records}
+        payload = [call.data[ATTR_DEVICE_ID], meta["step_seconds"], records]
+        token = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        return {"range": meta, "records": records, "preview_token": token}
+
+
+def _complete_history_hours(records, step, now):
+    """Include hours containing every expected sample on the device sampling grid."""
+    hours = []
+    if not 0 < step <= 3600:
+        return hours
+    for hour, group in groupby(records, key=lambda row: row["timestamp"] // 3600 * 3600):
+        rows = list(group)
+        if hour + 3600 > now or rows[0]["timestamp"] - step >= hour:
+            continue
+        if rows[-1]["timestamp"] + step < hour + 3600:
+            continue
+        expected = range(rows[0]["timestamp"], hour + 3600, step)
+        if [row["timestamp"] for row in rows] != list(expected):
+            continue
+        if any(not (-20 <= row["temperature"] <= 80 and 0 <= row["humidity"] <= 100
+                    and 400 <= row["co2"] <= 9999) for row in rows):
+            raise ServiceValidationError("Unexpected history measurement; compare with the meter")
+        hours.append((datetime.fromtimestamp(hour, UTC), rows))
+    return hours
+
+
+async def async_import_history(call: ServiceCall) -> ServiceResponse:
+    """Queue external statistics for a batch previously verified by the caller."""
+    if "recorder" not in call.hass.config.components:
+        raise ServiceValidationError("Enable Recorder before importing statistics")
+    preview = await async_read_history(call)
+    if preview["preview_token"] != call.data["preview_token"]:
+        raise ServiceValidationError("History changed; compare a fresh preview before importing")
+    hours = _complete_history_hours(
+        preview["records"], preview["range"]["step_seconds"], datetime.now(UTC).timestamp()
+    )
+    if not hours:
+        raise ServiceValidationError("This batch contains no complete past hour")
+    from homeassistant.components.recorder.models import StatisticMeanType
+    from homeassistant.components.recorder.statistics import async_add_external_statistics
+
+    entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
+    ids = []
+    for field, unit in (("temperature", "°C"), ("humidity", "%"), ("co2", "ppm")):
+        statistic_id = f"{DOMAIN}:{entry.entry_id.lower()}_{field}"
+        values = []
+        for start, rows in hours:
+            samples = [row[field] for row in rows]
+            values.append({"start": start, "min": min(samples), "max": max(samples),
+                           "mean": sum(samples) / len(samples), "mean_weight": len(samples)})
+        async_add_external_statistics(call.hass, {
+            "source": DOMAIN, "statistic_id": statistic_id,
+            "name": f"{entry.title} history {field}", "unit_of_measurement": unit,
+            "unit_class": "temperature" if field == "temperature" else None,
+            "mean_type": StatisticMeanType.ARITHMETIC, "has_sum": False,
+        }, values)
+        ids.append(statistic_id)
+    return {"hours_queued": len(hours), "statistic_ids": ids}
 
 
 @callback
@@ -355,9 +417,17 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema=SCHEMA_SEND_RAW_COMMAND_SERVICE,
         supports_response=SupportsResponse.ONLY,
     )
+    history_fields = {
+        vol.Required(ATTR_DEVICE_ID): cv.string,
+        vol.Optional("limit", default=16): vol.All(int, vol.Range(min=1, max=64)),
+        vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=65535)),
+    }
     hass.services.async_register(
         DOMAIN, "meter_pro_read_history", async_read_history,
-        schema=vol.Schema({vol.Required(ATTR_DEVICE_ID): cv.string,
-                           vol.Optional("limit", default=16): vol.All(vol.Coerce(int), vol.Range(min=1, max=64))}),
+        schema=vol.Schema(history_fields), supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN, "meter_pro_import_history", async_import_history,
+        schema=vol.Schema({**history_fields, vol.Required("preview_token"): cv.string}),
         supports_response=SupportsResponse.ONLY,
     )
