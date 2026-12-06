@@ -5,10 +5,14 @@
 [![Latest release](https://img.shields.io/github/v/release/robinerhardt/ha-switchbot-enhanced)](https://github.com/robinerhardt/ha-switchbot-enhanced/releases/latest)
 [![Home Assistant 2026.11+](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Tests](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml)
+[![Hassfest](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 A local Bluetooth integration for the **SwitchBot Meter Pro** and **Meter Pro CO₂**. It works with a Bluetooth adapter or a connectable Bluetooth proxy. A SwitchBot account or Hub is optional.
 
 <!-- ha-marketplace:exclude-start -->
+
+[![Marketplace custom repository](https://img.shields.io/badge/Marketplace-Custom%20repository-blue)](#installation)
 
 [![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=robinerhardt&repository=ha-switchbot-enhanced&category=integration)
 [![Set up integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=switchbot_enhanced)
@@ -24,12 +28,19 @@ A local Bluetooth integration for the **SwitchBot Meter Pro** and **Meter Pro CO
 
 ## Compatibility
 
-| Feature | Meter Pro | Meter Pro CO₂ |
-| --- | :---: | :---: |
-| Temperature, humidity, battery, clock and display controls | ✓ | ✓ |
-| Paired SwitchBot Outdoor Meter | ✓ | ✓ |
-| Home Assistant weather on the display | | ✓ |
-| CO₂ readings, controls and history import | | ✓ |
+| Feature | Official SwitchBot Bluetooth | Enhanced Meter Pro | Enhanced Meter Pro CO₂ |
+| --- | :---: | :---: | :---: |
+| Temperature, humidity and battery readings | ✓ | ✓ | ✓ |
+| CO₂ readings | ✓ on Meter Pro CO₂ | — | ✓ |
+| Manual clock synchronization | ✓ | ✓ | ✓ |
+| Automatic clock sync and per-meter time zone | — | ✓ | ✓ |
+| Select the lower display source and pair an Outdoor Meter | — | ✓ | ✓ |
+| Home Assistant weather on the display | — | — | ✓ |
+| CO₂ alarm, air-quality thresholds and USB interval controls | — | — | ✓ |
+| Device history preview and verified batch import | — | — | ✓ |
+| Other SwitchBot devices, such as locks and curtains | ✓ | — | — |
+
+The official column refers to the built-in Bluetooth integration in Home Assistant 2026.12.0. [Official device list](https://www.home-assistant.io/integrations/switchbot/#other-supported-devices) · [Home Assistant 2026.12.0 source](https://github.com/home-assistant/core/tree/2026.12.0/homeassistant/components/switchbot)
 
 Requires **Home Assistant 2026.11 or newer**. Firmware can affect which settings the meter reports or applies. Automated tests run on Home Assistant 2026.12.0. Some BLE features still need confirmation across hardware and firmware versions, particularly on the regular Meter Pro.
 
