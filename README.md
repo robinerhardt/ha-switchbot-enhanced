@@ -1,189 +1,239 @@
-# SwitchBot Meter Pro (Enhanced) for Home Assistant
+# SwitchBot Meter Pro Enhanced for Home Assistant
 
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://contributors.home-assistant.io/marketplace/)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11.0%2B-blue.svg)](https://www.home-assistant.io/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom%20integration-blue)](https://github.com/robinerhardt/ha-switchbot-enhanced)
+[![Python compatibility](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml)
+[![Hassfest](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
+Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additional device controls in Home Assistant. Communicate locally over Bluetooth, without requiring the SwitchBot cloud or a SwitchBot Hub.
+
+> **About this fork:** This is an independent fork of [RReverser/ha-switchbot](https://github.com/RReverser/ha-switchbot), originally developed by [Mathis Müller](https://github.com/mathismueller/ha-switchbot). It retains their Meter Pro enhancements and isolates the modified Bluetooth library so it can coexist with the official Home Assistant SwitchBot integration.
 
 <!-- ha-marketplace:exclude-start -->
 
-> [!NOTE]
-> Runs side-by-side with the built-in `switchbot` integration under its own
-> domain `switchbot_enhanced`. No replacement confirmation, and eligible for
-> the default Marketplace catalog. You can keep core for other devices and
-> use this for Meter Pro / Meter Pro CO2 — or move everything over.
-
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=mathismueller&repository=ha-switchbot&category=integration)
-
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=switchbot_enhanced)
+[![Open in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=robinerhardt&repository=ha-switchbot-enhanced&category=integration)
+[![Set up integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=switchbot_enhanced)
 
 <!-- ha-marketplace:exclude-end -->
 
-## Disclaimer
+## Highlights
 
-This project was implemented in large parts with the use of coding agents and has not been fully reviewed. 
+- Push weather conditions, outdoor temperature and humidity directly to the Meter Pro CO₂ over Bluetooth.
+- Choose which data source is displayed on each LCD profile.
+- Control measurement intervals, comfort thresholds, clock settings and more.
+- Use a local Bluetooth adapter or an existing connectable ESPHome Bluetooth proxy.
+- Keep the official SwitchBot integration for locks, curtains and other devices.
+- No custom device firmware or additional ESP32 weather beacon is required for direct weather updates on the CO₂ model.
 
-SwitchBot, Inc. is not affiliated with this project and does not provide support for it. Use at your own risk.
+## Compatibility
 
-## Features
+| | Meter Pro | Meter Pro CO₂ |
+| --- | :---: | :---: |
+| Temperature, humidity and battery readings | Yes | Yes |
+| CO₂ readings and dedicated CO₂ controls | No | Yes |
+| Weather condition selector | Exposed | Exposed |
+| Direct weather temperature and humidity | Not confirmed | Implemented |
+| Display-source action | Not confirmed | Implemented |
+| External Outdoor Meter pairing / ESPHome beacon | Supported by inherited implementation | Supported by inherited implementation |
 
-An enhanced custom component for the **SwitchBot Meter Pro** (`WoTHP`) and **SwitchBot Meter Pro CO2** (`WoTHPc`), featuring complete reverse-engineered control and entity support. Limited testing was performed on the `WoTHPc` variant.
+Requires **Home Assistant 2026.11 or newer**. Automated library isolation and platform import checks have passed on Home Assistant 2026.12.0. The fork uses reverse-engineered BLE commands; hardware and firmware compatibility are not guaranteed. Physical-device testing of this fork remains pending, particularly on the non-CO₂ model.
 
-Runs side-by-side with the core Home Assistant `switchbot` integration under its own domain `switchbot_enhanced` — it only handles Meter Pro / Meter Pro CO2. All other SwitchBot devices stay on the core integration. Add Meter Pro devices here at your own pace. Works natively through **ESPHome Active Bluetooth Proxies** and local Bluetooth adapters.
+## What's new in 2.0.1
 
----
+Earlier versions installed a modified PySwitchbot package under the same name as the official integration's dependency. This could prevent startup with an error such as:
 
-## Full List of Enhancements for Meter Pro & Meter Pro CO2
+```text
+ImportError: cannot import name 'MeterProWeatherIcon' from 'switchbot'
+```
 
-### 1. Switches (`switch`)
-* **Battery Indicator Glyph (`switch.battery_indicator`)**: Toggle whether the physical battery gauge icon appears on the physical LCD display.
-* **Outdoor Sensor Display (`switch.display_data_source`)**: Toggle between Indoor ("IN") and Outdoor ("OUT") sensor display modes on the LCD screen.
-* **Toggle ℃ / ℉ on Button (`switch.button_toggle_unit`)**: Enable or disable switching temperature unit when pressing the top physical button.
-* **Toggle Data Source on Button (`switch.button_toggle_data_source`)**: Enable or disable switching indoor/outdoor data source when pressing the top physical button.
-* **Buzzer Alarm Sound (`switch.buzzer_sound`)**: Toggle between audible buzzer alarm and silent screen flashing when environmental thresholds are breached.
+This fork bundles the pinned modified library under a private namespace instead of installing it as the global `switchbot` package. The official integration can retain its own dependency. The existing `switchbot_enhanced` domain and action names remain unchanged.
 
-### 2. Selects (`select`)
-* **Time Display Format (`select.time_format`)**: Switch between `12h` (AM/PM) and `24h` clock modes.
-* **Date Display Format (`select.date_format`)**: Switch between Month/Day (`MM/DD`) and Day/Month (`DD/MM`).
-* **Weather Condition Icon (`select.weather_condition`)**: Select the weather forecast icon displayed on the LCD screen (`sunny`, `partly_cloudy`, `cloudy`, `rainy`, `pouring`, `snowy`, `heavy_snow`, `none`; disabled by default).
-* **Buzzer Volume (`select.buzzer_volume`)**: Set alarm volume (`Low`, `Medium`, `High`).
-* **CO2 Measurement Interval (`select.co2_update_interval`)**: Configure background sampling interval (`5m`, `10m`, `30m`).
+Direct weather values and display-source control originate from RReverser's fork; they are retained rather than newly invented in this release.
 
-### 3. Numbers (`number`)
-* **Comfort Temperature Thresholds**:
-  * `number.comfort_cold`: Lower temperature threshold for `COMFORT` status (°C, 0.5°C step).
-  * `number.comfort_hot`: Upper temperature threshold for `COMFORT` status (°C, 0.5°C step).
-* **Comfort Humidity Thresholds**:
-  * `number.comfort_dry`: Lower humidity threshold before display segments show `DRY` (%).
-  * `number.comfort_wet`: Upper humidity threshold before display segments show `WET` (%).
-* **Weather Temperature / Humidity (`number.weather_temperature`, `number.weather_humidity`)**: Outdoor (weather) temperature and humidity stored on the Meter Pro CO2 (disabled by default). The meter shows them in a display slot whose source is local weather (see `meter_pro_set_display_source`); the "Outdoor sensor display" switch only changes the IN/OUT icon.
-* **CO2 Air Quality Thresholds**:
-  * `number.co2_threshold_good`: Boundary between Good (Green) and Moderate (Orange) air quality (ppm).
-  * `number.co2_threshold_moderate`: Boundary between Moderate (Orange) and Poor (Red) air quality (ppm).
-* **Sensor Calibration Offsets**:
-  * `number.temperature_offset`: Hardware temperature calibration offset (-10.0 to +10.0 °C).
-  * `number.humidity_offset`: Hardware relative humidity calibration offset (-30 to +30 %).
-* **Time Display Offset (`number.display_time_offset`)**: Adjust local time display offset.
-
-### 4. Buttons (`button`)
-* **Sync Date and Time (`button.sync_datetime`)**: Immediately synchronize the hardware real-time clock to Home Assistant UTC time.
-* **Refresh Temperature & Humidity (`button.refresh_measurements`)**: Immediately trigger an environmental sensor (temperature and humidity) measurement refresh on the hardware (simulates top button press; does not perform CO2 sampling).
-* **Force CO2 Measurement (`button.force_co2_measurement`)**: Trigger an immediate, fresh NDIR CO2 sensor measurement regardless of the sleep interval, polling the result and updating Home Assistant sensor state.
-* **Silence Alarm (`button.silence_alarm`)**: Mute the active alarm buzzer sound and stop screen flashing.
-* **Calibrate CO2 Sensor (`button.calibrate_co2`)**: Start the 5-minute automated CO2 sensor recalibration routine (place device in ventilated outdoor air first).
-
-### 5. Diagnostic Sensors (`sensor` & `binary_sensor`)
-* **Firmware Version (`sensor.firmware`)**: Diagnostic sensor displaying the device firmware version (e.g. `1.5`), polled and cached from device basic info.
-* **USB-C Power Status (`binary_sensor.usb_c_status`)**: Diagnostic binary sensor indicating whether the Meter Pro CO2 is connected to USB-C constant power (`Connected` / `Disconnected`), updated in real time via broadcast advertisements and GATT connection.
-
-### 6. Actions / Services (`service`)
-* **`switchbot_enhanced.meter_pro_set_weather`**: Push the weather forecast icon, outdoor temperature (°C) and/or outdoor humidity (%) to the Meter Pro CO2. The icon shows in the LCD header; the temperature and humidity show in a display slot whose source is local weather. Omitted fields keep their current values.
-  ```yaml
-  action: switchbot_enhanced.meter_pro_set_weather
-  data:
-    device_id: YOUR_METER_PRO_DEVICE_ID
-    icon: rainy # Options: sunny, partly_cloudy, cloudy, rainy, pouring, heavy_rain, snowy, light_snow, heavy_snow, none
-    temperature: 8.5 # -127.9..127.9
-    humidity: 82 # 1..99
-  ```
-* **`switchbot_enhanced.meter_pro_set_display_source`**: Set the temperature and humidity source of a display slot (`none`, `sensor`, `local_weather` or `outdoor_meter`) and its IN/OUT icon. On the Meter Pro CO2 the screen shows slot 2, and the top button switches between the two slots. Example: local weather on the main screen, own sensor one button press away:
-  ```yaml
-  - action: switchbot_enhanced.meter_pro_set_display_source
-    data:
-      device_id: <device_id>
-      slot: 2
-      source: local_weather
-  - action: switchbot_enhanced.meter_pro_set_display_source
-    data:
-      device_id: <device_id>
-      slot: 1
-      source: sensor
-  ```
-* **`switchbot_enhanced.meter_pro_set_external_sensor_mac`**: Pair an external sensor MAC address (e.g. SwitchBot Outdoor Meter or emulated ESP32 beacon) to the Meter Pro hardware display. See the [ESPHome External Sensor Emulation](#external--outdoor-sensor-emulation-via-esphome) section below for details.
-  ```yaml
-  action: switchbot_enhanced.meter_pro_set_external_sensor_mac
-  data:
-    device_id: YOUR_METER_PRO_DEVICE_ID
-    mac_address: "AA:BB:CC:DD:EE:FF" # Or "00:00:00:00:00:00" to clear
-    slot: 1 # Optional: 1 (primary display) or 2 (secondary)
-    switch_display: true # Optional (default: true): automatically switches screen to OUT on pair, or IN on clear
-  ```
-
----
+<!-- ha-marketplace:exclude-start -->
 
 ## Installation
 
-Requires Home Assistant 2026.11.0 or newer (see `hacs.json`).
+### Home Assistant Marketplace (recommended)
 
-<!-- ha-marketplace:exclude-start -->
+1. Open **Settings → Marketplace** in Home Assistant.
+2. Open the menu and choose **Custom repositories**.
+3. Add `https://github.com/robinerhardt/ha-switchbot-enhanced` as an **Integration**, or use the Marketplace button above.
+4. Install SwitchBot Meter Pro (Enhanced) and restart Home Assistant if requested.
+5. Under **Settings → Devices & services**, add the enhanced integration or use the setup button above.
 
-### Via Marketplace (Recommended)
+If switching from a different fork, first back up Home Assistant. Remove the old custom repository and its installed integration files before installing this fork, so two repositories do not manage the same domain. Do not remove the built-in SwitchBot integration. Keep existing enhanced configuration entries if possible, and verify them after restarting; migration of entity IDs is not guaranteed.
 
-1. Open Home Assistant → **Settings** → **Marketplace**.
-2. Click the menu → **Custom repositories**.
-3. Add this repository URL (`https://github.com/robinerhardt/ha-switchbot-enhanced`), category: **Integration**.
-4. Click **Install**, then restart Home Assistant when prompted.
-   First installs with a config flow load right away; updates/removals need a restart.
+### Manual installation
 
-> On Home Assistant 2026.10 or older, use **HACS** → **Integrations** →
-> **Custom repositories** instead. The standalone HACS installer does not work
-> on 2026.11+.
-
-### Manual Installation
-1. Copy the `custom_components/switchbot_enhanced/` folder into your Home Assistant configuration directory (`<config_dir>/custom_components/switchbot_enhanced/`).
-2. Restart Home Assistant.
+Copy the complete [custom_components/switchbot_enhanced](custom_components/switchbot_enhanced/) directory, including its private library, into your Home Assistant configuration directory under `custom_components/`. Restart Home Assistant and add the integration.
 
 <!-- ha-marketplace:exclude-end -->
 
-> [!NOTE]
-> Domain is `switchbot_enhanced`, so it installs alongside core `switchbot`
-> with no replacement prompt and no re-pairing of core devices needed.
-> Bluetooth discovery will show Meter Pro devices in both integrations —
-> add them under **SwitchBot Bluetooth (Enhanced)** and ignore (or disable)
-> the duplicate core discovery if you only want them here.
+## Configuration
 
----
+1. Ensure the Meter Pro is within range of a Bluetooth adapter or an ESPHome proxy with active connections enabled.
+2. Add the discovered device through **SwitchBot Meter Pro (Enhanced)**.
+3. Open its device page to find the available entities. Some advanced entities are disabled by default; enable them only if needed.
+4. Keep other SwitchBot products in the official integration. If the same Meter Pro is configured twice and experiences connection problems, disable its duplicate entry in the official integration, not the integration for your other devices.
 
-## External / Outdoor Sensor Emulation via ESPHome
+## Display local weather
 
-The SwitchBot Meter Pro (and CO2) can display outdoor temperature and humidity readings received directly from an external SwitchBot Outdoor Meter via local BLE broadcasts (`0x0969` / `WoSensorTH`).
+On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send the values.
 
-If you do not own a physical SwitchBot Outdoor Meter, **you can emulate one using any ESP32 running ESPHome** (alongside an ESPHome BLE Proxy on the same device). This allows you to broadcast any Home Assistant temperature and humidity entities as SwitchBot Outdoor Meter advertisement beacons.:
+### 1. Configure the display
 
-1. **Flash ESPHome**: Use the provided [ESPHome SwitchBot Beacon Template](examples/esphome_switchbot_outdoor_meter.yaml). It subscribes to any Home Assistant temperature and humidity entities and broadcasts them as SwitchBot Outdoor Meter advertisement beacons using your ESP32's BLE MAC address.
-2. **Pair the MAC Address**: Call the `switchbot_enhanced.meter_pro_set_external_sensor_mac` action in Home Assistant with your ESP32's Bluetooth MAC address (Slot 1). The display will automatically switch from `IN` to `OUT` as instant visual confirmation!
-3. **Control Display Source**: You can toggle between internal sensor readings (`IN`) and external readings (`OUT`) programmatically via the `switch.display_data_source` entity, or physically by pressing the top hardware button (configurable via `switch.button_toggle_data_source`).
+Use **Developer tools → Actions** and select **Meter Pro: Set Display Source**. Replace the example device ID with the enhanced device's ID, or select the device in the visual action editor.
 
-> [!NOTE]
-> When `switch.button_toggle_data_source` is enabled, pressing the physical top button changes the live display in RAM. However, the hardware firmware enforces its persistent profile (`070103`) whenever button settings are written. To permanently switch the screen back to internal readings, turn off `switch.display_data_source` or clear the MAC pairing.
+```yaml
+action: switchbot_enhanced.meter_pro_set_display_source
+data:
+  device_id: YOUR_DEVICE_ID
+  slot: 2
+  source: local_weather
+  outdoor_icon: true
+```
 
-## Acknowledgments & Credits
+Slot 2 is the default visible profile on the CO₂ model according to the inherited implementation. You can leave slot 1 set to the internal sensor, allowing a return to indoor measurements via the physical button if data-source switching is enabled.
 
-This project builds directly upon the foundational work of the Home Assistant and SwitchBot open-source communities:
+### 2. Send test weather values
 
-* **[Home Assistant Core](https://github.com/home-assistant/core)**:
-  This custom component is derived from the official `switchbot` core integration. Huge credit to the original integration authors and code owners:
-  * Daniel Hjelseth Høyer ([@danielhiversen](https://github.com/danielhiversen))
-  * [@RenierM26](https://github.com/RenierM26)
-  * [@murtas](https://github.com/murtas)
-  * [@Eloston](https://github.com/Eloston)
-  * [@dsypniewski](https://github.com/dsypniewski)
-  * [@zerzhang](https://github.com/zerzhang)
-  * And all Home Assistant contributors.
+```yaml
+action: switchbot_enhanced.meter_pro_set_weather
+data:
+  device_id: YOUR_DEVICE_ID
+  icon: partly_cloudy
+  temperature: 8.5
+  humidity: 72
+```
 
-* **[pySwitchbot](https://github.com/sblibs/pySwitchbot)**:
-  All low-level BLE communication, packet parsing, and GATT command execution rely on `pySwitchbot`, originally authored by Daniel Hjelseth Høyer. Our Meter Pro and Meter Pro CO2 protocol implementations extend this library directly. 
+Temperature is in °C and humidity in percent. Supported weather icons: `sunny`, `partly_cloudy`, `cloudy`, `rainy`, `pouring`, `heavy_rain`, `snowy`, `light_snow`, `heavy_snow`, `none`. Omitted values retain their previous setting.
 
-  The extension is based on the following community pull requests that were not yet merged into the main `pySwitchbot` repository: 
-  * [Issue #581](https://github.com/sblibs/pySwitchbot/issues/581) by [@meuxx](https://github.com/meuxx) implementing the weather icon functionality.
-  
-  * [Issue #559](https://github.com/sblibs/pySwitchbot/pull/559) and [Issue #430](https://github.com/sblibs/pySwitchbot/pull/430) by [@ahrmn](https://github.com/ahrmn) implementing most of the Meter Pro and Meter Pro CO2 functionality, including the calibration, the buzzer, comfort thresholds, and more. 
+### 3. Automate updates from Home Assistant
 
----
+This example sends current conditions once per hour and after Home Assistant starts. Replace `weather.home` and `YOUR_DEVICE_ID`. It expects a weather entity that provides temperature in °C and humidity in percent; adapt it if your provider uses other units or separate sensors. Missing or out-of-range values are skipped rather than sending invalid data.
 
-## 📄 License
+```yaml
+alias: SwitchBot Meter Pro CO2 - Local weather
+triggers:
+  - trigger: time_pattern
+    hours: "/1"
+  - trigger: homeassistant
+    event: start
+conditions:
+  - condition: template
+    value_template: >-
+      {{ states('weather.home') not in ['unknown', 'unavailable']
+         and state_attr('weather.home', 'temperature_unit') == '°C'
+         and is_number(state_attr('weather.home', 'temperature'))
+         and is_number(state_attr('weather.home', 'humidity'))
+         and -127.9 <= state_attr('weather.home', 'temperature') | float <= 127.9
+         and 1 <= state_attr('weather.home', 'humidity') | float <= 99 }}
+actions:
+  - action: switchbot_enhanced.meter_pro_set_weather
+    data:
+      device_id: YOUR_DEVICE_ID
+      temperature: "{{ state_attr('weather.home', 'temperature') | float }}"
+      humidity: "{{ state_attr('weather.home', 'humidity') | round(0) }}"
+      icon: >-
+        {% set icons = {
+          'sunny': 'sunny', 'clear-night': 'none',
+          'partlycloudy': 'partly_cloudy', 'cloudy': 'cloudy',
+          'fog': 'cloudy', 'rainy': 'rainy', 'pouring': 'pouring',
+          'lightning-rainy': 'pouring', 'snowy': 'snowy',
+          'snowy-rainy': 'snowy', 'hail': 'rainy'
+        } %}
+        {{ icons.get(states('weather.home'), 'none') }}
+mode: single
+```
 
-This project is licensed under the **Apache License 2.0** — in continuity with Home Assistant Core. See the [LICENSE](LICENSE) file for complete details.
+The display receives the weather values; the physical sensor continues to measure its own indoor conditions. This is a local weather feed, not a forecast fetched independently by the device. Updating too frequently may reduce battery life.
 
-## Dependency isolation (2.0.1)
+### Restore the normal display
 
-The Meter Pro BLE library is bundled under a private namespace, so this integration does not install or replace the official PySwitchbot package. See [fork maintenance](docs/FORK.md) for the pinned upstream revision.
+Disable your weather automation before restoring the display or uninstalling the integration. For a Meter Pro CO₂ configured as above, send the following actions (for example as a script):
+
+```yaml
+- action: switchbot_enhanced.meter_pro_set_weather
+  data:
+    device_id: YOUR_DEVICE_ID
+    icon: none
+- action: switchbot_enhanced.meter_pro_set_display_source
+  data:
+    device_id: YOUR_DEVICE_ID
+    slot: 2
+    source: sensor
+    outdoor_icon: false
+```
+
+If you changed slot 1 as well, restore it separately to its original source. Confirm the result on the device before removing the integration. Uninstalling alone does not necessarily undo persistent display settings. Stored weather values may remain internally; changing the display source hides them. Automatic expiry of stale data has not been verified.
+
+## Available entities
+
+| Platform | Meter Pro and Meter Pro CO₂ | Additional CO₂ model features |
+| --- | --- | --- |
+| Sensors | Temperature, humidity, battery, signal strength, firmware | CO₂, USB-C power status |
+| Selects | Time format, date format, temperature update interval, weather condition | Buzzer volume, CO₂ update interval |
+| Numbers | Comfort temperature/humidity thresholds, calibration offsets | Display time offset, CO₂ thresholds, weather temperature/humidity |
+| Switches | Battery indicator, IN/OUT indicator, physical button unit/data-source toggles | Alarm buzzer |
+| Buttons | Sync date/time, refresh measurements | Force CO₂ measurement, silence alarm, calibrate CO₂ |
+
+Availability depends on the device model, firmware and enabled entities. CO₂ calibration changes sensor calibration; only use it under the manufacturer's recommended conditions.
+
+## Actions reference
+
+All actions use a device ID belonging to the enhanced integration.
+
+| Action | Purpose | Important parameters |
+| --- | --- | --- |
+| `switchbot_enhanced.meter_pro_set_weather` | Send weather data | `icon`, `temperature` (-127.9–127.9 °C), `humidity` (1–99%) |
+| `switchbot_enhanced.meter_pro_set_display_source` | Select the LCD data source | `slot` (1 or 2), `source` (`none`, `sensor`, `local_weather`, `outdoor_meter`), optional `outdoor_icon`, `mac_address` |
+| `switchbot_enhanced.meter_pro_set_external_sensor_mac` | Pair an external sensor | `mac_address`, optional `slot`, `switch_display` |
+| `switchbot_enhanced.meter_pro_send_raw_command` | Protocol debugging | `command` (hex); returns the raw response |
+
+Raw commands are intended for developers who understand the protocol; arbitrary values can change device settings.
+
+## Optional: external Outdoor Meter / ESPHome beacon
+
+An alternative to direct weather values is an external SwitchBot Outdoor Meter, or an ESP32 broadcasting compatible sensor advertisements. This is optional for the CO₂ model's direct weather feature.
+
+Use the [ESPHome example](examples/esphome_switchbot_outdoor_meter.yaml) to broadcast Home Assistant temperature and humidity entities. Then pair the BLE MAC address:
+
+```yaml
+action: switchbot_enhanced.meter_pro_set_external_sensor_mac
+data:
+  device_id: YOUR_DEVICE_ID
+  mac_address: "AA:BB:CC:DD:EE:FF"
+  slot: 1
+  switch_display: true
+```
+
+Use the zero MAC address to clear that pairing, and restore the appropriate display slot to its original source. The IN/OUT indicator alone is not a reliable way to switch the data source on the CO₂ model.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| Setup fails with a missing PySwitchbot symbol | Ensure version 2.0.1 or later is installed, remove stale custom integration files if needed, and fully restart Home Assistant. |
+| Device is not discovered | Check Bluetooth range, adapter availability and active proxy connections. |
+| Weather icon appears but values do not | Set a CO₂ display slot to `local_weather`; the IN/OUT switch alone is not sufficient. |
+| Values stop updating | Check the automation traces, weather attributes and Bluetooth reachability. |
+| Duplicate entities or connection failures | Keep only the desired configuration entry for the same meter if necessary. |
+
+Report reproducible issues with the Home Assistant version, integration version, device model, firmware, Bluetooth connection type and relevant redacted logs via [GitHub Issues](https://github.com/robinerhardt/ha-switchbot-enhanced/issues).
+
+## Acknowledgments
+
+This project builds on the work of:
+
+- [Mathis Müller](https://github.com/mathismueller/ha-switchbot), author of the original enhanced integration.
+- [RReverser](https://github.com/RReverser/ha-switchbot), whose fork and [modified PySwitchbot library](https://github.com/RReverser/pySwitchbot) provide direct weather and display-source functionality.
+- [Home Assistant Core](https://github.com/home-assistant/core), particularly the original SwitchBot integration authors and maintainers: Daniel Hjelseth Høyer, RenierM26, murtas, Eloston, dsypniewski, zerzhang and other contributors.
+- [PySwitchbot](https://github.com/sblibs/pySwitchbot), originally authored by Daniel Hjelseth Høyer. Special thanks to [meuxx](https://github.com/sblibs/pySwitchbot/issues/581) and [ahrmn](https://github.com/sblibs/pySwitchbot/pull/559) for community protocol research and contributions.
+
+This independent fork focuses on dependency isolation, compatibility and documentation. Parts of the upstream project and this fork were developed with coding-agent assistance. It is not affiliated with or supported by SwitchBot, Inc. or the Home Assistant project.
+
+## License
+
+The integration is licensed under the [Apache License 2.0](LICENSE). The bundled PySwitchbot library retains its original [MIT license](custom_components/switchbot_enhanced/_vendor/LICENSE). See [fork maintenance](docs/FORK.md) and [vendored dependency details](custom_components/switchbot_enhanced/_vendor/README.md) for the pinned source revision.
