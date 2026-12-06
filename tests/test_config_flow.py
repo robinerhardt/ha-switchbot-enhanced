@@ -55,7 +55,7 @@ async def test_regular_meter_options_do_not_offer_weather_sync():
     result = await _options_flow(SupportedModels.METER_PRO).async_step_init()
     values = result["data_schema"]({})
 
-    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60}
+    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60, "clock_time_zone": ""}
 
 
 async def test_enabling_weather_without_entity_keeps_options_open():
@@ -88,3 +88,10 @@ def test_clock_default_and_explicit_disable():
     assert clock_options({}) == (True, 60)
     assert clock_options({CONF_WEATHER_SYNC_CLOCK: False}) == (False, 60)
     assert clock_options({CONF_WEATHER_SYNC_CLOCK: False, "clock_sync_interval": 45}) == (False, 45)
+
+async def test_device_clock_accepts_tokyo_and_rejects_unknown_zone():
+    flow = _options_flow(SupportedModels.METER_PRO)
+    invalid = await flow.async_step_init({"clock_time_zone": "Japan/Tokyo"})
+    assert invalid["errors"] == {"clock_time_zone": "invalid_clock_time_zone"}
+    valid = await flow.async_step_init({"clock_time_zone": " Asia/Tokyo "})
+    assert valid["data"]["clock_time_zone"] == "Asia/Tokyo"

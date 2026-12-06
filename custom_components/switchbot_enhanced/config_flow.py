@@ -36,6 +36,8 @@ from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
+from homeassistant.util import dt as dt_util
+
 from .const import (
     CONF_ENCRYPTION_KEY,
     CONF_KEY_ID,
@@ -52,6 +54,7 @@ from .const import (
     DEFAULT_WEATHER_RESTORE_SOURCE,
     DEFAULT_WEATHER_STALE_AFTER,
     CONF_CLOCK_INTERVAL,
+    CONF_CLOCK_TIME_ZONE,
     clock_options,
     DEFAULT_WEATHER_SYNC_ENABLED,
     DEFAULT_WEATHER_UPDATE_INTERVAL,
@@ -472,8 +475,10 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
         """Manage Switchbot options."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            # Update common entity options for all other entities.
-            if (
+            zone = user_input.get(CONF_CLOCK_TIME_ZONE, "").strip()
+            if zone and dt_util.get_time_zone(zone) is None:
+                errors[CONF_CLOCK_TIME_ZONE] = "invalid_clock_time_zone"
+            elif (
                 self.config_entry.data.get(CONF_SENSOR_TYPE)
                 == SupportedModels.METER_PRO_CO2
                 and user_input.get(CONF_WEATHER_SYNC_ENABLED)
@@ -481,7 +486,7 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
             ):
                 errors["base"] = "weather_entity_required"
             else:
-                return self.async_create_entry(title="", data=user_input)
+                return self.async_create_entry(title="", data={**user_input, CONF_CLOCK_TIME_ZONE: zone})
 
         options: dict[probatio.Optional, Any] = {
             probatio.Optional(
@@ -492,6 +497,9 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
             ): int
         }
 
+        options[probatio.Optional(
+            CONF_CLOCK_TIME_ZONE, default=(user_input or self.config_entry.options).get(CONF_CLOCK_TIME_ZONE, "")
+        )] = str
         clock_enabled, clock_interval = clock_options(self.config_entry.options)
         options[probatio.Optional(CONF_WEATHER_SYNC_CLOCK, default=clock_enabled)] = bool
         options[probatio.Optional(CONF_CLOCK_INTERVAL, default=clock_interval)] = probatio.All(

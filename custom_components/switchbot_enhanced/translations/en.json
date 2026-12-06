@@ -325,7 +325,8 @@
   },
   "options": {
     "error": {
-      "weather_entity_required": "Choose a weather entity or turn off automatic weather updates."
+      "weather_entity_required": "Choose a weather entity or turn off automatic weather updates.",
+      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
     },
     "step": {
       "init": {
@@ -338,7 +339,8 @@
           "weather_sync_clock": "Automatically synchronize device clock",
           "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Restore the previous display source after weather returns",
-          "weather_show_on_display": "Show weather on the lower display"
+          "weather_show_on_display": "Show weather on the lower display",
+          "clock_time_zone": "Device clock time zone"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
@@ -349,7 +351,8 @@
           "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually.",
-          "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself."
+          "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself.",
+          "clock_time_zone": "Leave blank to use the Home Assistant time zone. To override this device, enter an IANA time zone such as Asia/Tokyo. Applies to manual and automatic clock sync."
         }
       }
     }

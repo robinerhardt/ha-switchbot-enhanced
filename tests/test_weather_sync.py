@@ -319,3 +319,13 @@ async def test_display_opt_in_selects_lower_slot_only_once(mock_meter_pro_co2_co
         slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
     )
     assert coordinator.device.set_weather.await_count == 2
+
+
+def test_device_clock_uses_selected_time_zone():
+    from custom_components.switchbot_enhanced.weather_sync import clock_offset
+
+    winter = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    summer = datetime(2026, 7, 1, tzinfo=timezone.utc)
+    assert clock_offset(winter, "Asia/Tokyo") == (9, 0)
+    assert clock_offset(winter, "Europe/Berlin") == (1, 0)
+    assert clock_offset(summer, "Europe/Berlin") == (2, 0)

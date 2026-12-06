@@ -19,6 +19,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_WEATHER_ENTITY,
+    CONF_CLOCK_TIME_ZONE,
     CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
@@ -189,14 +190,21 @@ class WeatherSynchronizer:
                 del hidden[index]
                 await self.coordinator.save_slots()
 
-async def _async_sync_clock(device: Any) -> None:
+def clock_offset(now: datetime, time_zone: str = "") -> tuple[int, int]:
+    """Get the selected zone's offset, including daylight saving time."""
+    zone = dt_util.get_time_zone(time_zone) if time_zone else None
+    local = now.astimezone(zone) if zone else dt_util.as_local(now)
+    minutes = int((local.utcoffset() or timedelta()).total_seconds() // 60)
+    return divmod(minutes, 60)
+
+
+async def _async_sync_clock(device: Any, time_zone: str = "") -> None:
     """Correct device clock only when it is materially out of sync."""
     started = int(dt_util.utcnow().timestamp())
     current = await device.get_datetime_epoch()
     now = dt_util.utcnow()
     timestamp = int(now.timestamp())
-    offset_minutes = int((dt_util.as_local(now).utcoffset() or timedelta()).total_seconds() // 60)
-    offset_hours, minute_remainder = divmod(offset_minutes, 60)
+    offset_hours, minute_remainder = clock_offset(now, time_zone)
     # The device may have sampled its clock anywhere within the BLE read.
     device_time = current["timestamp"]
     minimum_drift = max(started - device_time, device_time - timestamp, 0)
@@ -228,7 +236,7 @@ def async_setup_clock_sync(hass, coordinator):
                 return
             device._device = ble
             try:
-                await _async_sync_clock(device)
+                await _async_sync_clock(device, coordinator.config_entry.options.get(CONF_CLOCK_TIME_ZONE, ""))
             except Exception:
                 _LOGGER.warning("Clock sync failed for %s", coordinator.device_name, exc_info=True)
 

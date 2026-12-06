@@ -325,7 +325,8 @@
   },
   "options": {
     "error": {
-      "weather_entity_required": "Wähle eine Wetter-Entität oder schalte die automatische Wetterübertragung aus."
+      "weather_entity_required": "Wähle eine Wetter-Entität oder schalte die automatische Wetterübertragung aus.",
+      "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein."
     },
     "step": {
       "init": {
@@ -338,7 +339,8 @@
           "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
           "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
           "weather_restore_source": "Wetteranzeige bei neuen Daten wiederherstellen",
-          "weather_show_on_display": "Wetter unten am Gerät anzeigen"
+          "weather_show_on_display": "Wetter unten am Gerät anzeigen",
+          "clock_time_zone": "Zeitzone der Geräteuhr"
         },
         "data_description": {
           "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
@@ -349,7 +351,8 @@
           "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
           "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
           "weather_restore_source": "Erlaubt, dass ausgeblendete Bereiche bei frischen Daten wieder Wetter anzeigen. Ist die Option aus, bleiben diese Bereiche ausgeblendet, bis du die Quelle manuell änderst.",
-          "weather_show_on_display": "Schaltet die untere Anzeige beim Einrichten nach der ersten erfolgreichen Übertragung auf Wetter um. Die bisherige Quelle wird ersetzt. Lass die Option aus, wenn du die Quelle selbst auswählen möchtest."
+          "weather_show_on_display": "Schaltet die untere Anzeige beim Einrichten nach der ersten erfolgreichen Übertragung auf Wetter um. Die bisherige Quelle wird ersetzt. Lass die Option aus, wenn du die Quelle selbst auswählen möchtest.",
+          "clock_time_zone": "Leer lassen, um die Zeitzone von Home Assistant zu verwenden. Gib für dieses Gerät eine IANA-Zeitzone wie Asia/Tokyo ein. Gilt für den manuellen und automatischen Abgleich."
         }
       }
     }

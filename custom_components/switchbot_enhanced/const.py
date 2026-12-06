@@ -72,6 +72,7 @@ DEFAULT_WEATHER_SYNC_CLOCK = True
 DEFAULT_WEATHER_RESTORE_SOURCE = False
 
 
+CONF_CLOCK_TIME_ZONE = "clock_time_zone"
 CONF_CLOCK_INTERVAL = "clock_sync_interval"
 
 
