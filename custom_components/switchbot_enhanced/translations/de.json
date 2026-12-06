@@ -323,8 +323,7 @@
   },
   "options": {
     "error": {
-      "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein.",
-      "invalid_display_rotation_interval": "Gib zum Ausschalten 0 ein oder wähle ein Intervall von mindestens 5 Minuten."
+      "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein."
     },
     "step": {
       "init": {
@@ -352,7 +351,7 @@
           "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
           "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol.",
           "weather_usb_interval": "Minuten zwischen Übertragungen, wenn USB-Strom erkannt wird. Standard: 15.",
-          "display_rotation_interval": "0 schaltet den Wechsel aus. Bei 5 bis 1440 Minuten wechselt die untere Anzeige zwischen eigenen Messwerten und Wetter aus Home Assistant. USB-Strom und frische Wetterdaten sind nötig."
+          "display_rotation_interval": "0 schaltet den Wechsel aus. Bei 1 bis 1440 Minuten wechselt die untere Anzeige bei USB-Strom. Beim Umschalten auf Wetter verwendet das Meter die neuesten verfügbaren frischen Daten aus Home Assistant."
         },
         "description": "Du kannst alle diese Einstellungen später ändern. Öffne unter Einstellungen → Geräte & Dienste diese Integration und wähle „Konfigurieren“."
       }

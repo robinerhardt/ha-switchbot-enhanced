@@ -10,6 +10,11 @@ from typing import Any
 from custom_components.switchbot_enhanced._vendor import switchbot
 from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDisplaySource
 
+from custom_components.switchbot_enhanced._vendor.switchbot.devices.meter_pro import (
+    _encode_weather_humidity,
+    _encode_weather_temperature,
+)
+
 from homeassistant.components import bluetooth
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import CoreState, HomeAssistant, callback
@@ -109,7 +114,7 @@ class WeatherSynchronizer:
         self.options = coordinator.config_entry.options
         self._running = False
         self.last_attempt: datetime | None = None
-        self.last_uploaded: datetime | None = None
+        self._confirmed_weather: dict[str, Any] = {}
         reference = getattr(coordinator, "weather_reference", None)
         source = self.options.get(CONF_WEATHER_ENTITY)
         self.last_good = (
@@ -132,15 +137,42 @@ class WeatherSynchronizer:
             self.last_attempt = now
             await self.async_update(now)
 
+    def _weather_snapshot(self) -> tuple[dict[str, Any], datetime | None]:
+        """Get the most recent usable snapshot provided by the weather entity."""
+        entity_id = self.options.get(CONF_WEATHER_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state in ("unknown", "unavailable"):
+            return {}, None
+        values = weather_values(
+            {**state.attributes, "condition": state.state},
+            self.hass.config.units.temperature_unit,
+        )
+        return values, getattr(state, "last_reported", state.last_updated) if values else None
+
+    async def _send_weather(self, device: Any, values: dict[str, Any], *, verify: bool) -> None:
+        """Skip redundant uploads at display changes, comparing the encoded values."""
+        encoded = dict(values)
+        if "temperature_c" in values:
+            encoded["temperature_c"] = _encode_weather_temperature(values["temperature_c"])
+        if "humidity" in values:
+            encoded["humidity"] = _encode_weather_humidity(values["humidity"])
+        if verify or any(self._confirmed_weather.get(key) != value for key, value in encoded.items()):
+            # A failed write may have reached the device. Trust only verified results.
+            self._confirmed_weather.clear()
+            await device.set_weather(**values)
+            self._confirmed_weather.update(encoded)
+
     async def async_rotate_display(self, now: datetime) -> None:
         """Alternate the lower display between local readings and fresh weather on USB."""
-        if self.hass.state is not CoreState.running or not self._usb_powered():
+        if (
+            self.hass.state is not CoreState.running
+            or not self._usb_powered()
+            or self.coordinator.display_lock.locked()
+        ):
             return
         stale_after = timedelta(minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180))
         async with self.coordinator.display_lock:
             if self.hass.state is not CoreState.running or self.coordinator.unloading or not self._usb_powered():
-                return
-            if self.last_uploaded is None or now - self.last_uploaded >= stale_after:
                 return
             ble_device = bluetooth.async_ble_device_from_address(
                 self.hass, self.coordinator.ble_device.address, connectable=True
@@ -166,6 +198,11 @@ class WeatherSynchronizer:
                 }.get(current.get("source"))
                 if target is None:
                     return
+                if target is MeterProDisplaySource.LOCAL_WEATHER:
+                    values, reported = self._weather_snapshot()
+                    if reported is None or now - reported >= stale_after:
+                        return
+                    await self._send_weather(device, values, verify=False)
                 outdoor = current.get("outdoor_icon", False)
                 if self.options.get(CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON):
                     outdoor = target is MeterProDisplaySource.LOCAL_WEATHER
@@ -193,18 +230,10 @@ class WeatherSynchronizer:
                 device._device = ble_device
 
                 entity_id = self.options.get(CONF_WEATHER_ENTITY)
-                state = self.hass.states.get(entity_id) if entity_id else None
-                stale_after = timedelta(
-                    minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180)
-                )
-                values = {}
-                if state and state.state not in ("unknown", "unavailable"):
-                    values = weather_values(
-                        {**state.attributes, "condition": state.state},
-                        self.hass.config.units.temperature_unit,
-                    )
-                    if values:
-                        self.last_good = getattr(state, "last_reported", state.last_updated)
+                stale_after = timedelta(minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180))
+                values, reported = self._weather_snapshot()
+                if reported is not None:
+                    self.last_good = reported
                 if (getattr(self.coordinator, "weather_reference", None) != self.last_good
                         or self.coordinator.weather_source != entity_id):
                     self.coordinator.weather_reference = self.last_good
@@ -213,8 +242,7 @@ class WeatherSynchronizer:
                 if now - self.last_good >= stale_after:
                     await self._async_hide_weather_slots(device)
                 elif values:
-                    await device.set_weather(**values)
-                    self.last_uploaded = self.last_good
+                    await self._send_weather(device, values, verify=True)
                     await self._async_restore_weather_slots(device)
 
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
@@ -353,7 +381,7 @@ def async_setup_weather_sync(
         ),
     ]
     rotation = options.get(CONF_DISPLAY_ROTATION_INTERVAL, 0)
-    if isinstance(rotation, int) and 5 <= rotation <= 1440:
+    if isinstance(rotation, int) and 1 <= rotation <= 1440:
         cancellers.append(async_track_time_interval(
             hass, synchronizer.async_rotate_display, timedelta(minutes=rotation)
         ))

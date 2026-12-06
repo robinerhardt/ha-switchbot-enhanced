@@ -138,3 +138,11 @@ async def test_co2_options_have_labels_and_descriptions_in_home_assistant(tmp_pa
             assert labels[f"{prefix}.data_description.{field.schema}"]
     finally:
         await hass.async_stop()
+
+
+async def test_one_minute_display_rotation_is_configurable():
+    flow = _options_flow(SupportedModels.METER_PRO_CO2)
+    form = await flow.async_step_init()
+    values = form["data_schema"]({"display_rotation_interval": 1})
+    saved = await flow.async_step_init(values)
+    assert saved["data"]["display_rotation_interval"] == 1

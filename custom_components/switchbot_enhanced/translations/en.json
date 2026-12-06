@@ -323,8 +323,7 @@
   },
   "options": {
     "error": {
-      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo.",
-      "invalid_display_rotation_interval": "Enter 0 to turn rotation off or an interval of at least 5 minutes."
+      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
     },
     "step": {
       "init": {
@@ -352,7 +351,7 @@
           "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
           "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon.",
           "weather_usb_interval": "Minutes between uploads when the meter reports USB power. Default: 15.",
-          "display_rotation_interval": "Enter 0 to turn off. A value from 5 to 1440 alternates the lower display between the meter and Home Assistant weather. Requires fresh uploaded weather and USB power."
+          "display_rotation_interval": "Enter 0 to turn off. A value from 1 to 1440 alternates the lower display on USB power. When switching to weather, the meter uses the latest fresh data available in Home Assistant."
         },
         "description": "You can change all these settings later. Go to Settings → Devices & services, open this integration and select Configure."
       }

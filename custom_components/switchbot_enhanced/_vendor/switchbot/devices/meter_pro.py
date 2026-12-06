@@ -1232,6 +1232,8 @@ class SwitchbotMeterProCO2(SwitchbotMeterPro):
                 network[1] = temperature[1]
             if relative_humidity is not None:
                 network[2] = (network[2] & 0x80) | relative_humidity
+            if icon == current_icon and network == network_data:
+                return
             payload = f"{COMMAND_SET_WEATHER}{icon.value:02x}{network.hex()}"
             self._validate_result(
                 "set_weather", await self._weather_command_locked(payload, 0)

@@ -387,11 +387,14 @@ async def test_rotate_display_on_usb_only_with_fresh_weather(
     mock_meter_pro_co2_coordinator, usb, age, source, expected
 ):
     coord = mock_meter_pro_co2_coordinator
+    coord.config_entry.options = {CONF_WEATHER_ENTITY: "weather.home"}
     coord.device.parsed_data = {"power_type_c": usb}
     coord.device.get_device_settings.return_value = {"display_slots": [{}, {"source": source}]}
     sync = WeatherSynchronizer(MagicMock(state=CoreState.running), coord)
     now = datetime.now(timezone.utc)
-    sync.last_uploaded = now - timedelta(minutes=age)
+    sync.hass.states.get.return_value = SimpleNamespace(
+        state="sunny", last_updated=now - timedelta(minutes=age), attributes={}
+    )
     with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
                return_value=coord.ble_device):
         await sync.async_rotate_display(now)
@@ -401,3 +404,46 @@ async def test_rotate_display_on_usb_only_with_fresh_weather(
         coord.device.set_display_source.assert_awaited_once_with(
             slot=2, source=expected, outdoor_icon=expected is MeterProDisplaySource.LOCAL_WEATHER
         )
+
+
+async def test_rotation_updates_changed_weather_before_switching(mock_meter_pro_co2_coordinator):
+    coord = mock_meter_pro_co2_coordinator
+    coord.config_entry.options = {CONF_WEATHER_ENTITY: "weather.home"}
+    coord.device.parsed_data = {"power_type_c": True}
+    coord.device.get_device_settings.return_value = {
+        "display_slots": [{}, {"source": MeterProDisplaySource.SENSOR}],
+    }
+    events = MagicMock()
+    events.attach_mock(coord.device.set_weather, "weather")
+    events.attach_mock(coord.device.set_display_source, "display")
+    hass = MagicMock(state=CoreState.running)
+    now = datetime.now(timezone.utc)
+    state = SimpleNamespace(
+        state="sunny", last_updated=now,
+        attributes={"temperature": 12.01, "temperature_unit": UnitOfTemperature.CELSIUS},
+    )
+    hass.states.get.return_value = state
+    sync = WeatherSynchronizer(hass, coord)
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
+               return_value=coord.ble_device):
+        await sync.async_update(now)
+        events.reset_mock()
+        state.attributes["temperature"] = 12.02
+        await sync.async_rotate_display(now + timedelta(minutes=1))
+        assert [event[0] for event in events.mock_calls] == ["display"]
+
+        events.reset_mock()
+        state.attributes["temperature"] = 12.5
+        await sync.async_rotate_display(now + timedelta(minutes=2))
+    assert [event[0] for event in events.mock_calls] == ["weather", "display"]
+    coord.device.set_weather.assert_awaited_once_with(icon=switchbot.MeterProWeatherIcon.SUNNY, temperature_c=12.5)
+
+
+async def test_weather_matching_device_needs_only_one_ble_read():
+    meter = object.__new__(switchbot.SwitchbotMeterProCO2)
+    from asyncio import Lock
+    meter._operation_lock = Lock()
+    meter._retry_count = 1
+    meter._weather_command_locked = AsyncMock(return_value=bytes.fromhex("0101008c37"))
+    await meter.set_weather(icon=switchbot.MeterProWeatherIcon.SUNNY, temperature_c=12, humidity=55)
+    meter._weather_command_locked.assert_awaited_once_with("570f6906", 1)

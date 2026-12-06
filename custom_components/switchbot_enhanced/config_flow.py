@@ -520,8 +520,6 @@ def _normalize_device_options(
     zone = options.get(CONF_CLOCK_TIME_ZONE, "").strip()
     if zone and dt_util.get_time_zone(zone) is None:
         return options, {CONF_CLOCK_TIME_ZONE: "invalid_clock_time_zone"}
-    if 0 < options.get(CONF_DISPLAY_ROTATION_INTERVAL, 0) < 5:
-        return options, {CONF_DISPLAY_ROTATION_INTERVAL: "invalid_display_rotation_interval"}
     options[CONF_CLOCK_TIME_ZONE] = zone
     options.pop(CONF_WEATHER_SYNC_ENABLED, None)
     if not options.get(CONF_WEATHER_ENTITY):
