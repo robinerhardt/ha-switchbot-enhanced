@@ -201,7 +201,8 @@
           "pouring": "Starkregen",
           "rainy": "Regen",
           "snowy": "Schneefall",
-          "sunny": "Sonnig"
+          "sunny": "Sonnig",
+          "automatic": "Automatisch (Home Assistant)"
         }
       },
       "time_format": {
@@ -315,6 +316,9 @@
     },
     "history_no_hour": {
       "message": "Dieser Abschnitt enthält keine vollständige vergangene Stunde."
+    },
+    "weather_controlled_automatically": {
+      "message": "Home Assistant steuert die Wetterdaten. Schalte die automatische Wetterübertragung in den Integrationseinstellungen aus, bevor du Werte manuell änderst."
     }
   },
   "options": {

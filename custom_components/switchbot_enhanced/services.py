@@ -26,6 +26,7 @@ from homeassistant.helpers import config_validation as cv, service
 from ._vendor.switchbot.devices.meter_pro import parse_history_chunk
 from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry
+from .weather_sync import require_manual_weather
 
 SERVICE_SET_WEATHER = "meter_pro_set_weather"
 SERVICE_SET_EXTERNAL_SENSOR_MAC = "meter_pro_set_external_sensor_mac"
@@ -129,6 +130,7 @@ async def async_meter_pro_set_weather(call: ServiceCall) -> None:
         )
 
     async with coordinator.display_lock:
+        require_manual_weather(coordinator)
         ble_device = bluetooth.async_ble_device_from_address(
             call.hass, coordinator.ble_device.address, connectable=True
         )

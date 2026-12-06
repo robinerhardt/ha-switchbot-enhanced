@@ -118,7 +118,7 @@ def mock_meter_pro_coordinator(mock_meter_pro_device, mock_ble_device):
     }
     coord.last_run_success = True
     coord.async_request_refresh = AsyncMock()
-    coord.config_entry = MagicMock()
+    coord.config_entry = MagicMock(options={})
     return coord
 
 
@@ -144,5 +144,5 @@ def mock_meter_pro_co2_coordinator(mock_meter_pro_co2_device, mock_ble_device):
     }
     coord.last_run_success = True
     coord.async_request_refresh = AsyncMock()
-    coord.config_entry = MagicMock()
+    coord.config_entry = MagicMock(options={})
     return coord

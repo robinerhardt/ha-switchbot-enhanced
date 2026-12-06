@@ -787,3 +787,25 @@ async def test_display_source_auto_icon(mock_meter_pro_co2_coordinator, option, 
     sent = coord.device.set_display_source.await_args.kwargs
     assert sent["slot"] == 2
     assert sent["outdoor_icon"] is expected_out
+
+
+async def test_automatic_weather_blocks_manual_controls(mock_meter_pro_co2_coordinator):
+    coord = mock_meter_pro_co2_coordinator
+    coord.config_entry.options = {"weather_sync_enabled": True, "weather_entity": "weather.home"}
+    condition = SwitchBotMeterProWeatherConditionSelect(coord)
+    assert condition.options == ["automatic"]
+    assert condition.current_option == "automatic"
+    await condition.async_select_option("automatic")
+    call = MagicMock(data={"device_id": "meter", "icon": "sunny"})
+    with patch("custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
+               return_value=MagicMock(runtime_data=coord)):
+        for change in (
+            lambda: condition.async_select_option("sunny"),
+            lambda: SwitchBotMeterProCO2WeatherTemperatureNumber(coord).async_set_native_value(19),
+            lambda: SwitchBotMeterProCO2WeatherHumidityNumber(coord).async_set_native_value(55),
+            lambda: async_meter_pro_set_weather(call),
+        ):
+            with pytest.raises(ServiceValidationError) as error:
+                await change()
+            assert error.value.translation_key == "weather_controlled_automatically"
+    coord.device.set_weather.assert_not_awaited()

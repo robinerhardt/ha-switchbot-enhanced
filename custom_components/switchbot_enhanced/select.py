@@ -19,6 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import CONF_AUTO_DISPLAY_ICON
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotConnectionPolledEntity, exception_handler
+from .weather_sync import automatic_weather_enabled, require_manual_weather
 from homeassistant.exceptions import HomeAssistantError
 
 _LOGGER = logging.getLogger(__name__)
@@ -350,7 +351,7 @@ class SwitchBotMeterProWeatherConditionSelect(
 ):
     """Select entity to set weather condition icon on Meter Pro."""
 
-    _device: switchbot.SwitchbotMeterPro
+    _device: switchbot.SwitchbotMeterProCO2
     _attr_entity_category = EntityCategory.CONFIG
     _attr_translation_key = "weather_condition"
     _attr_options = WEATHER_ICON_OPTIONS
@@ -360,28 +361,33 @@ class SwitchBotMeterProWeatherConditionSelect(
         """Initialize the weather condition select entity."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_weather_condition"
+        if automatic_weather_enabled(coordinator):
+            self._attr_options = ["automatic"]
+            self._attr_current_option = "automatic"
 
     @exception_handler
     @override
     async def async_select_option(self, option: str) -> None:
         """Change the displayed weather condition icon."""
-        icon = WEATHER_OPTION_TO_ICON[option]
-        await self._device.set_weather(icon=icon)
+        if option == "automatic" and automatic_weather_enabled(self.coordinator):
+            return
+        async with self.coordinator.display_lock:
+            require_manual_weather(self.coordinator)
+            await self._device.set_weather(icon=WEATHER_OPTION_TO_ICON[option])
         self._attr_current_option = option
         self.async_write_ha_state()
 
     @override
     async def _async_read_value(self) -> None:
         """Fetch active weather condition icon."""
+        if automatic_weather_enabled(self.coordinator):
+            return
         weather = await self._device.get_weather()
-        if icon := weather.get("icon"):
-            if isinstance(icon, MeterProWeatherIcon):
-                self._attr_current_option = WEATHER_ICON_TO_OPTION.get(icon)
-            elif isinstance(icon, int):
-                with contextlib.suppress(ValueError):
-                    self._attr_current_option = WEATHER_ICON_TO_OPTION.get(
-                        MeterProWeatherIcon(icon)
-                    )
+        self._attr_current_option = None
+        if (icon := weather.get("icon")) is not None:
+            with contextlib.suppress(ValueError):
+                self._attr_current_option = WEATHER_ICON_TO_OPTION.get(MeterProWeatherIcon(icon))
+
 
 class TopButtonModeSelect(SwitchbotConnectionPolledEntity, SelectEntity):
     _attr_translation_key = "top_button_mode"

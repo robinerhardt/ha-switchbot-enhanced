@@ -201,7 +201,8 @@
           "pouring": "Pouring / Heavy rain",
           "rainy": "Rainy",
           "snowy": "Snowy",
-          "sunny": "Sunny"
+          "sunny": "Sunny",
+          "automatic": "Automatic (Home Assistant)"
         }
       },
       "time_format": {
@@ -315,6 +316,9 @@
     },
     "history_no_hour": {
       "message": "This batch contains no complete past hour"
+    },
+    "weather_controlled_automatically": {
+      "message": "Home Assistant controls the weather. Turn off automatic weather uploads in the integration options before changing it manually."
     }
   },
   "options": {

@@ -12,12 +12,14 @@ from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDispl
 from homeassistant.components import bluetooth
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
+    DOMAIN,
     CONF_WEATHER_ENTITY,
     CONF_AUTO_DISPLAY_ICON,
     CONF_CLOCK_TIME_ZONE,
@@ -46,6 +48,20 @@ CONDITION_ICONS = {
     "snowy": switchbot.MeterProWeatherIcon.SNOWY,
     "snowy-rainy": switchbot.MeterProWeatherIcon.SNOWY,
 }
+
+
+def automatic_weather_enabled(coordinator: SwitchbotDataUpdateCoordinator) -> bool:
+    """Return whether a configured weather entity controls the meter."""
+    options = coordinator.config_entry.options
+    return bool(options.get(CONF_WEATHER_SYNC_ENABLED) and options.get(CONF_WEATHER_ENTITY))
+
+
+def require_manual_weather(coordinator: SwitchbotDataUpdateCoordinator) -> None:
+    """Reject manual writes while Home Assistant owns the weather data."""
+    if automatic_weather_enabled(coordinator):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="weather_controlled_automatically"
+        )
 
 
 def weather_values(
@@ -267,11 +283,9 @@ def async_setup_weather_sync(
 ) -> Any | None:
     """Start the configured timer and return an unload callback."""
     options = coordinator.config_entry.options
-    if not options.get(CONF_WEATHER_SYNC_ENABLED, False):
+    if not automatic_weather_enabled(coordinator):
         return None
     if not isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
-        return None
-    if not options.get(CONF_WEATHER_ENTITY):
         return None
     interval = options.get(CONF_WEATHER_UPDATE_INTERVAL, 60)
     if not isinstance(interval, int) or not 5 <= interval <= 1440:

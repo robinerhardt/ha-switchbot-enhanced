@@ -28,6 +28,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotConnectionPolledEntity, exception_handler
+from .weather_sync import require_manual_weather
 
 PARALLEL_UPDATES = 0
 SCAN_INTERVAL = timedelta(days=7)
@@ -386,7 +387,9 @@ class SwitchBotMeterProCO2WeatherTemperatureNumber(
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set the displayed outdoor temperature."""
-        await self._device.set_weather(temperature_c=value)
+        async with self.coordinator.display_lock:
+            require_manual_weather(self.coordinator)
+            await self._device.set_weather(temperature_c=value)
         self._attr_native_value = value
         self.async_write_ha_state()
 
@@ -422,7 +425,9 @@ class SwitchBotMeterProCO2WeatherHumidityNumber(
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set the displayed outdoor humidity."""
-        await self._device.set_weather(humidity=value)
+        async with self.coordinator.display_lock:
+            require_manual_weather(self.coordinator)
+            await self._device.set_weather(humidity=value)
         self._attr_native_value = int(value)
         self.async_write_ha_state()
 
