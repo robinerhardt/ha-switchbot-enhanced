@@ -352,3 +352,52 @@ async def test_saving_clock_zone_applies_it_once(mock_meter_pro_coordinator, old
         coord.device.set_datetime.assert_awaited_once_with(int(now.timestamp()), 9, 0)
     else:
         coord.device.set_datetime.assert_not_awaited()
+
+
+async def test_weather_upload_frequency_uses_usb_status_without_ble_poll(mock_meter_pro_co2_coordinator):
+    coord = mock_meter_pro_co2_coordinator
+    hass = MagicMock(state=CoreState.running)
+    sync = WeatherSynchronizer(hass, coord)
+    sync.async_update = AsyncMock()
+    now = datetime.now(timezone.utc)
+    coord.device.parsed_data = {}
+    await sync.async_update_if_due(now)
+    await sync.async_update_if_due(now + timedelta(minutes=15))
+    sync.async_update.assert_awaited_once_with(now)
+
+    coord.device.parsed_data = {"power_type_c": True}
+    await sync.async_update_if_due(now + timedelta(minutes=15))
+    assert sync.async_update.await_count == 2
+
+    coord.device.parsed_data = {"power_type_c": False}
+    await sync.async_update_if_due(now + timedelta(minutes=30))
+    assert sync.async_update.await_count == 2
+    await sync.async_update_if_due(now + timedelta(minutes=75))
+    assert sync.async_update.await_count == 3
+
+
+@pytest.mark.parametrize(("usb", "age", "source", "expected"), [
+    (True, 1, MeterProDisplaySource.SENSOR, MeterProDisplaySource.LOCAL_WEATHER),
+    (True, 1, MeterProDisplaySource.LOCAL_WEATHER, MeterProDisplaySource.SENSOR),
+    (True, 1, MeterProDisplaySource.OUTDOOR_METER, None),
+    (True, 180, MeterProDisplaySource.SENSOR, None),
+    (False, 1, MeterProDisplaySource.SENSOR, None),
+])
+async def test_rotate_display_on_usb_only_with_fresh_weather(
+    mock_meter_pro_co2_coordinator, usb, age, source, expected
+):
+    coord = mock_meter_pro_co2_coordinator
+    coord.device.parsed_data = {"power_type_c": usb}
+    coord.device.get_device_settings.return_value = {"display_slots": [{}, {"source": source}]}
+    sync = WeatherSynchronizer(MagicMock(state=CoreState.running), coord)
+    now = datetime.now(timezone.utc)
+    sync.last_uploaded = now - timedelta(minutes=age)
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
+               return_value=coord.ble_device):
+        await sync.async_rotate_display(now)
+    if expected is None:
+        coord.device.set_display_source.assert_not_awaited()
+    else:
+        coord.device.set_display_source.assert_awaited_once_with(
+            slot=2, source=expected, outdoor_icon=expected is MeterProDisplaySource.LOCAL_WEATHER
+        )

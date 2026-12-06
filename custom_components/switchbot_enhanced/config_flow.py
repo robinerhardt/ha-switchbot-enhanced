@@ -49,6 +49,9 @@ from .const import (
     CONF_WEATHER_SYNC_CLOCK,
     CONF_WEATHER_SYNC_ENABLED,
     CONF_WEATHER_UPDATE_INTERVAL,
+    CONF_WEATHER_USB_INTERVAL,
+    CONF_DISPLAY_ROTATION_INTERVAL,
+    DEFAULT_WEATHER_USB_INTERVAL,
     CONNECTABLE_SUPPORTED_MODEL_TYPES,
     DEFAULT_RETRY_COUNT,
     DEFAULT_WEATHER_RESTORE_SOURCE,
@@ -503,6 +506,12 @@ def _device_options_schema(model: str | None, saved: Mapping[str, Any]) -> proba
             probatio.Optional(CONF_WEATHER_UPDATE_INTERVAL, default=saved.get(
                 CONF_WEATHER_UPDATE_INTERVAL, DEFAULT_WEATHER_UPDATE_INTERVAL
             )): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=1440)),
+            probatio.Optional(CONF_WEATHER_USB_INTERVAL, default=saved.get(
+                CONF_WEATHER_USB_INTERVAL, DEFAULT_WEATHER_USB_INTERVAL
+            )): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=1440)),
+            probatio.Optional(CONF_DISPLAY_ROTATION_INTERVAL, default=saved.get(
+                CONF_DISPLAY_ROTATION_INTERVAL, 0
+            )): probatio.All(probatio.Coerce(int), probatio.Range(min=0, max=1440)),
             probatio.Optional(CONF_WEATHER_STALE_AFTER, default=saved.get(
                 CONF_WEATHER_STALE_AFTER, DEFAULT_WEATHER_STALE_AFTER
             )): probatio.All(probatio.Coerce(int), probatio.Range(min=15, max=10080)),
@@ -521,6 +530,8 @@ def _normalize_device_options(
     zone = options.get(CONF_CLOCK_TIME_ZONE, "").strip()
     if zone and dt_util.get_time_zone(zone) is None:
         return options, {CONF_CLOCK_TIME_ZONE: "invalid_clock_time_zone"}
+    if 0 < options.get(CONF_DISPLAY_ROTATION_INTERVAL, 0) < 5:
+        return options, {CONF_DISPLAY_ROTATION_INTERVAL: "invalid_display_rotation_interval"}
     options[CONF_CLOCK_TIME_ZONE] = zone
     options.pop(CONF_WEATHER_SYNC_ENABLED, None)
     if not options.get(CONF_WEATHER_ENTITY):

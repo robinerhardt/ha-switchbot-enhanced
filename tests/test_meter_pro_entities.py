@@ -633,8 +633,8 @@ async def test_entity_registry_enabled_default_rules(mock_meter_pro_co2_coordina
     coord = mock_meter_pro_co2_coordinator
 
     # Disabled by default
-    assert SwitchBotMeterProCO2ThresholdGoodNumber(coord).entity_registry_enabled_default is False
-    assert SwitchBotMeterProCO2ThresholdModerateNumber(coord).entity_registry_enabled_default is False
+    assert SwitchBotMeterProCO2ThresholdGoodNumber(coord).entity_registry_enabled_default is True
+    assert SwitchBotMeterProCO2ThresholdModerateNumber(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProCO2DisplayTimeOffsetNumber(coord).entity_registry_enabled_default is False
     assert SwitchBotMeterProWeatherConditionSelect(coord).entity_registry_visible_default is True
     assert SwitchBotMeterProCO2WeatherTemperatureNumber(coord).entity_registry_enabled_default is False

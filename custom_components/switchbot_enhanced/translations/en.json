@@ -11,7 +11,8 @@
       "auth_failed": "Authentication failed: {error_detail}",
       "encryption_key_invalid": "Key ID or encryption key is invalid",
       "unknown": "Unexpected error",
-      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
+      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo.",
+      "invalid_display_rotation_interval": "Enter 0 to turn rotation off or an interval of at least 5 minutes."
     },
     "flow_title": "{name} ({address})",
     "step": {
@@ -86,24 +87,28 @@
         "data": {
           "retry_count": "Retry count",
           "weather_entity": "Weather entity",
-          "weather_update_interval": "Weather update interval (minutes)",
+          "weather_update_interval": "Weather upload interval on battery (minutes)",
           "weather_stale_after": "Hide display weather after (minutes)",
           "weather_sync_clock": "Automatically synchronize device clock",
           "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Show weather again after stale data clears",
           "clock_time_zone": "Device clock time zone",
-          "auto_display_icon": "Set the lower display IN/OUT icon automatically"
+          "auto_display_icon": "Set the lower display IN/OUT icon automatically",
+          "weather_usb_interval": "Weather upload interval on USB (minutes)",
+          "display_rotation_interval": "Alternate indoor readings and weather (minutes)"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
           "weather_entity": "Choose a weather entity to send weather to the meter. Clear this field to stop sending. Choose the physical display source on the device page.",
-          "weather_update_interval": "Minutes between updates. Default: 60.",
+          "weather_update_interval": "Minutes between uploads when USB power is absent or unknown. Default: 60.",
           "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
           "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Only applies if the integration hid the weather display because the data was too old. Turn on to show weather again when fresh data arrives.",
           "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
-          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon."
+          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon.",
+          "weather_usb_interval": "Minutes between uploads when the meter reports USB power. Default: 15.",
+          "display_rotation_interval": "Enter 0 to turn off. A value from 5 to 1440 alternates the lower display between the meter and Home Assistant weather. Requires fresh uploaded weather and USB power."
         },
         "description": "Set the options for this meter before adding it. You can change them later in Configure."
       }
@@ -349,31 +354,36 @@
   },
   "options": {
     "error": {
-      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
+      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo.",
+      "invalid_display_rotation_interval": "Enter 0 to turn rotation off or an interval of at least 5 minutes."
     },
     "step": {
       "init": {
         "data": {
           "retry_count": "Retry count",
           "weather_entity": "Weather entity",
-          "weather_update_interval": "Weather update interval (minutes)",
+          "weather_update_interval": "Weather upload interval on battery (minutes)",
           "weather_stale_after": "Hide display weather after (minutes)",
           "weather_sync_clock": "Automatically synchronize device clock",
           "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Show weather again after stale data clears",
           "clock_time_zone": "Device clock time zone",
-          "auto_display_icon": "Set the lower display IN/OUT icon automatically"
+          "auto_display_icon": "Set the lower display IN/OUT icon automatically",
+          "weather_usb_interval": "Weather upload interval on USB (minutes)",
+          "display_rotation_interval": "Alternate indoor readings and weather (minutes)"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
           "weather_entity": "Choose a weather entity to send weather to the meter. Clear this field to stop sending. Choose the physical display source on the device page.",
-          "weather_update_interval": "Minutes between updates. Default: 60.",
+          "weather_update_interval": "Minutes between uploads when USB power is absent or unknown. Default: 60.",
           "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
           "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Only applies if the integration hid the weather display because the data was too old. Turn on to show weather again when fresh data arrives.",
           "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
-          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon."
+          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon.",
+          "weather_usb_interval": "Minutes between uploads when the meter reports USB power. Default: 15.",
+          "display_rotation_interval": "Enter 0 to turn off. A value from 5 to 1440 alternates the lower display between the meter and Home Assistant weather. Requires fresh uploaded weather and USB power."
         }
       }
     }

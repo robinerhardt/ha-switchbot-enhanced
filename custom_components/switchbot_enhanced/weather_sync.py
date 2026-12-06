@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 import logging
+from math import gcd
 from typing import Any
 
 from custom_components.switchbot_enhanced._vendor import switchbot
@@ -27,6 +28,12 @@ from .const import (
     clock_options,
     CONF_WEATHER_SYNC_ENABLED,
     CONF_WEATHER_UPDATE_INTERVAL,
+    CONF_WEATHER_USB_INTERVAL,
+    CONF_DISPLAY_ROTATION_INTERVAL,
+    DEFAULT_WEATHER_USB_INTERVAL,
+    DEFAULT_WEATHER_UPDATE_INTERVAL,
+    CONF_AUTO_DISPLAY_ICON,
+    DEFAULT_AUTO_DISPLAY_ICON,
 )
 from .coordinator import SwitchbotDataUpdateCoordinator
 
@@ -101,12 +108,70 @@ class WeatherSynchronizer:
         self.coordinator = coordinator
         self.options = coordinator.config_entry.options
         self._running = False
+        self.last_attempt: datetime | None = None
+        self.last_uploaded: datetime | None = None
         reference = getattr(coordinator, "weather_reference", None)
         source = self.options.get(CONF_WEATHER_ENTITY)
         self.last_good = (
             reference if isinstance(reference, datetime) and coordinator.weather_source == source
             else dt_util.utcnow()
         )
+
+    def _usb_powered(self) -> bool:
+        """Use the advertised power status without making another BLE request."""
+        return self.coordinator.device.parsed_data.get("power_type_c") is True
+
+    async def async_update_if_due(self, now: datetime) -> None:
+        """Apply the upload interval for the current power source."""
+        battery_interval = self.options.get(CONF_WEATHER_UPDATE_INTERVAL, DEFAULT_WEATHER_UPDATE_INTERVAL)
+        usb_interval = self.options.get(CONF_WEATHER_USB_INTERVAL, DEFAULT_WEATHER_USB_INTERVAL)
+        interval = usb_interval if self._usb_powered() else battery_interval
+        if self.last_attempt is not None and now - self.last_attempt < timedelta(minutes=interval, seconds=-1):
+            return
+        if not self._running and self.hass.state is CoreState.running:
+            self.last_attempt = now
+            await self.async_update(now)
+
+    async def async_rotate_display(self, now: datetime) -> None:
+        """Alternate the lower display between local readings and fresh weather on USB."""
+        if self.hass.state is not CoreState.running or not self._usb_powered():
+            return
+        stale_after = timedelta(minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180))
+        async with self.coordinator.display_lock:
+            if self.hass.state is not CoreState.running or self.coordinator.unloading or not self._usb_powered():
+                return
+            if self.last_uploaded is None or now - self.last_uploaded >= stale_after:
+                return
+            ble_device = bluetooth.async_ble_device_from_address(
+                self.hass, self.coordinator.ble_device.address, connectable=True
+            )
+            if ble_device is None:
+                return
+            device = self.coordinator.device
+            device._device = ble_device
+            try:
+                settings = await device.get_device_settings()
+                slots = settings.get("display_slots", [])
+                if len(slots) < 2:
+                    return
+                current = slots[1]
+                if (
+                    current.get("source") is MeterProDisplaySource.SENSOR
+                    and settings.get("external_sensor_mac_2")
+                ):
+                    return
+                target = {
+                    MeterProDisplaySource.SENSOR: MeterProDisplaySource.LOCAL_WEATHER,
+                    MeterProDisplaySource.LOCAL_WEATHER: MeterProDisplaySource.SENSOR,
+                }.get(current.get("source"))
+                if target is None:
+                    return
+                outdoor = current.get("outdoor_icon", False)
+                if self.options.get(CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON):
+                    outdoor = target is MeterProDisplaySource.LOCAL_WEATHER
+                await device.set_display_source(slot=2, source=target, outdoor_icon=outdoor)
+            except Exception:
+                _LOGGER.warning("Could not rotate display for %s", self.coordinator.device_name, exc_info=True)
 
     async def async_update(self, now: datetime) -> None:
         """Read Home Assistant state and apply one guarded device update."""
@@ -149,6 +214,7 @@ class WeatherSynchronizer:
                     await self._async_hide_weather_slots(device)
                 elif values:
                     await device.set_weather(**values)
+                    self.last_uploaded = self.last_good
                     await self._async_restore_weather_slots(device)
 
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
@@ -266,23 +332,34 @@ def async_setup_weather_sync(
         return None
     if not isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
         return None
-    interval = options.get(CONF_WEATHER_UPDATE_INTERVAL, 60)
-    if not isinstance(interval, int) or not 5 <= interval <= 1440:
-        _LOGGER.warning("Ignoring invalid weather sync interval: %r", interval)
+    battery_interval = options.get(CONF_WEATHER_UPDATE_INTERVAL, DEFAULT_WEATHER_UPDATE_INTERVAL)
+    usb_interval = options.get(CONF_WEATHER_USB_INTERVAL, DEFAULT_WEATHER_USB_INTERVAL)
+    if any(not isinstance(value, int) or not 5 <= value <= 1440 for value in (battery_interval, usb_interval)):
+        _LOGGER.warning("Ignoring invalid weather sync intervals: %r, %r", battery_interval, usb_interval)
         return None
 
     synchronizer = WeatherSynchronizer(hass, coordinator)
+
     @callback
     def start(_hass: HomeAssistant) -> None:
         coordinator.config_entry.async_create_background_task(
-            hass, synchronizer.async_update(dt_util.utcnow()), "switchbot initial weather sync"
+            hass, synchronizer.async_update_if_due(dt_util.utcnow()), "switchbot initial weather sync"
         )
 
-    cancel_start = async_at_started(hass, start)
-    cancel_timer = async_track_time_interval(hass, synchronizer.async_update, timedelta(minutes=interval))
+    cancellers = [
+        async_at_started(hass, start),
+        async_track_time_interval(
+            hass, synchronizer.async_update_if_due, timedelta(minutes=gcd(battery_interval, usb_interval))
+        ),
+    ]
+    rotation = options.get(CONF_DISPLAY_ROTATION_INTERVAL, 0)
+    if isinstance(rotation, int) and 5 <= rotation <= 1440:
+        cancellers.append(async_track_time_interval(
+            hass, synchronizer.async_rotate_display, timedelta(minutes=rotation)
+        ))
 
     def unsubscribe() -> None:
-        cancel_start()
-        cancel_timer()
+        for cancel in cancellers:
+            cancel()
 
     return unsubscribe
