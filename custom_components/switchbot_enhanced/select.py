@@ -150,21 +150,27 @@ class SwitchBotMeterProDisplaySourceSelect(
         """Initialize the display source selector."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_display_source"
+        if not isinstance(self._device, switchbot.SwitchbotMeterProCO2):
+            self._attr_options = [o for o in DISPLAY_SOURCE_OPTIONS if o != "local_weather"]
 
     @exception_handler
     @override
     async def async_select_option(self, option: str) -> None:
         """Set profile 2's data source, preserving its current IN/OUT icon."""
-        settings = await self._device.get_device_settings()
-        slots = settings.get("display_slots", [])
-        current = slots[1] if len(slots) >= 2 else {}
-        await self._device.set_display_source(
-            slot=2,
-            source=DISPLAY_SOURCE_TO_OPTION[option],
-            outdoor_icon=bool(
-                current.get("outdoor_icon", option in ("outdoor_meter", "local_weather"))
-            ),
-        )
+        if option not in self.options:
+            raise ValueError(f"Unsupported display source: {option}")
+        async with self.coordinator.display_lock:
+            self.coordinator.hidden_slots.pop(2, None)
+            settings = await self._device.get_device_settings()
+            slots = settings.get("display_slots", [])
+            current = slots[1] if len(slots) >= 2 else {}
+            await self._device.set_display_source(
+                slot=2,
+                source=DISPLAY_SOURCE_TO_OPTION[option],
+                outdoor_icon=bool(
+                    current.get("outdoor_icon", option in ("outdoor_meter", "local_weather"))
+                ),
+            )
         self._attr_current_option = option
         self.async_write_ha_state()
 

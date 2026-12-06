@@ -1,6 +1,7 @@
 """Test fixtures for ha-switchbot."""
 
 from unittest.mock import AsyncMock, MagicMock
+import asyncio
 import pytest
 from bleak.backends.device import BLEDevice
 from custom_components.switchbot_enhanced._vendor import switchbot
@@ -100,6 +101,8 @@ def mock_ble_device():
 def mock_meter_pro_coordinator(mock_meter_pro_device, mock_ble_device):
     """Create a mock SwitchbotDataUpdateCoordinator for Meter Pro."""
     coord = MagicMock(spec=SwitchbotDataUpdateCoordinator)
+    coord.display_lock = asyncio.Lock()
+    coord.hidden_slots = {}
     coord.device = mock_meter_pro_device
     coord.ble_device = mock_ble_device
     coord.base_unique_id = "aa:bb:cc:dd:ee:ff"
@@ -122,6 +125,8 @@ def mock_meter_pro_coordinator(mock_meter_pro_device, mock_ble_device):
 def mock_meter_pro_co2_coordinator(mock_meter_pro_co2_device, mock_ble_device):
     """Create a mock SwitchbotDataUpdateCoordinator for Meter Pro CO2."""
     coord = MagicMock(spec=SwitchbotDataUpdateCoordinator)
+    coord.display_lock = asyncio.Lock()
+    coord.hidden_slots = {}
     coord.device = mock_meter_pro_co2_device
     coord.ble_device = mock_ble_device
     coord.base_unique_id = "aa:bb:cc:dd:ee:ff"

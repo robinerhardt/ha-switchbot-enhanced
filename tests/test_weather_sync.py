@@ -152,3 +152,27 @@ def test_weather_timer_uses_configured_interval_and_is_opt_in(
         assert async_setup_weather_sync(hass, coordinator) is unsubscribe
 
     assert track.call_args.args[2] == timedelta(minutes=15)
+
+
+async def test_scheduler_uses_condition_from_state(mock_meter_pro_co2_coordinator):
+    coordinator = mock_meter_pro_co2_coordinator
+    coordinator.config_entry.options = {CONF_WEATHER_ENTITY: "weather.home"}
+    now = datetime.now(timezone.utc)
+    hass = MagicMock()
+    hass.state = CoreState.running
+    hass.states.get.return_value = SimpleNamespace(state="fog", last_updated=now, attributes={})
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address"):
+        await WeatherSynchronizer(hass, coordinator).async_update(now)
+    coordinator.device.set_weather.assert_awaited_once_with(icon=switchbot.MeterProWeatherIcon.CLOUDY)
+
+
+async def test_restore_respects_manual_sensor(mock_meter_pro_co2_coordinator):
+    coordinator = mock_meter_pro_co2_coordinator
+    coordinator.config_entry.options = {CONF_WEATHER_RESTORE_SOURCE: True}
+    coordinator.hidden_slots[1] = {"source": MeterProDisplaySource.LOCAL_WEATHER, "outdoor_icon": True}
+    coordinator.device.get_device_settings.return_value = {
+        "display_slots": [{"source": MeterProDisplaySource.SENSOR, "outdoor_icon": False}]
+    }
+    await WeatherSynchronizer(MagicMock(), coordinator)._async_restore_weather_slots(coordinator.device)
+    coordinator.device.set_display_source.assert_not_awaited()
+    assert not coordinator.hidden_slots

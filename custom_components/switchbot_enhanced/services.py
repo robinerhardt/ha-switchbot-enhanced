@@ -159,11 +159,13 @@ async def async_meter_pro_set_external_sensor_mac(call: ServiceCall) -> None:
             ):
                 coordinator.device._device = ble_device
 
-    await coordinator.device.set_external_sensor_mac(
-        mac_address=mac_address,
-        slot=slot,
-        switch_display=switch_display,
-    )
+    async with coordinator.display_lock:
+        coordinator.hidden_slots.pop(call.data.get(ATTR_SLOT, 1), None)
+        await coordinator.device.set_external_sensor_mac(
+            mac_address=mac_address,
+            slot=slot,
+            switch_display=switch_display,
+        )
 
 
 async def async_meter_pro_set_display_source(call: ServiceCall) -> None:
@@ -178,14 +180,18 @@ async def async_meter_pro_set_display_source(call: ServiceCall) -> None:
             translation_key="not_meter_pro_device",
         )
     source_str: str = call.data[ATTR_SOURCE]
-    await coordinator.device.set_display_source(
-        slot=call.data[ATTR_SLOT],
-        source=SOURCE_MAP[source_str],
-        outdoor_icon=call.data.get(
-            ATTR_OUTDOOR_ICON, source_str in ("outdoor_meter", "local_weather")
-        ),
-        mac_address=call.data[ATTR_MAC_ADDRESS],
-    )
+    if source_str == "local_weather" and not isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weather_not_supported_device")
+    async with coordinator.display_lock:
+        coordinator.hidden_slots.pop(call.data.get(ATTR_SLOT, 1), None)
+        await coordinator.device.set_display_source(
+            slot=call.data[ATTR_SLOT],
+            source=SOURCE_MAP[source_str],
+            outdoor_icon=call.data.get(
+                ATTR_OUTDOOR_ICON, source_str in ("outdoor_meter", "local_weather")
+            ),
+            mac_address=call.data[ATTR_MAC_ADDRESS],
+        )
 
 
 async def async_meter_pro_send_raw_command(call: ServiceCall) -> ServiceResponse:

@@ -53,6 +53,8 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
             mode=bluetooth.BluetoothScanningMode.ACTIVE,
             connectable=connectable,
         )
+        self.display_lock = asyncio.Lock()
+        self.hidden_slots = {}
         self.ble_device = ble_device
         self.device = device
         self.device_name = device_name

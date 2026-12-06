@@ -30,7 +30,10 @@ _LOGGER = logging.getLogger(__name__)
 
 CONDITION_ICONS = {
     "sunny": switchbot.MeterProWeatherIcon.SUNNY,
-    "clear-night": switchbot.MeterProWeatherIcon.SUNNY,
+    "fog": switchbot.MeterProWeatherIcon.CLOUDY,
+    "windy-variant": switchbot.MeterProWeatherIcon.CLOUDY,
+    "hail": switchbot.MeterProWeatherIcon.RAINY,
+    "clear-night": switchbot.MeterProWeatherIcon.NONE,
     "partlycloudy": switchbot.MeterProWeatherIcon.PARTLY_CLOUDY,
     "cloudy": switchbot.MeterProWeatherIcon.CLOUDY,
     "rainy": switchbot.MeterProWeatherIcon.RAINY,
@@ -54,9 +57,11 @@ def weather_values(
     if isinstance(temperature, (int, float)) and not isinstance(temperature, bool):
         unit = attributes.get("temperature_unit", temperature_unit)
         try:
-            values["temperature_c"] = TemperatureConverter.convert(
+            converted = TemperatureConverter.convert(
                 float(temperature), unit, UnitOfTemperature.CELSIUS
             )
+            if -127.9 <= converted <= 127.9:
+                values["temperature_c"] = converted
         except (TypeError, ValueError):
             pass
 
@@ -78,7 +83,6 @@ class WeatherSynchronizer:
         self.coordinator = coordinator
         self.options = coordinator.config_entry.options
         self._running = False
-        self._hidden_slots: list[dict[str, Any]] | None = None
 
     async def async_update(self, now: datetime) -> None:
         """Read Home Assistant state and apply one guarded device update."""
@@ -86,39 +90,40 @@ class WeatherSynchronizer:
             return
         self._running = True
         try:
-            device = self.coordinator.device
-            if not isinstance(device, switchbot.SwitchbotMeterProCO2):
-                return
-            ble_device = bluetooth.async_ble_device_from_address(
-                self.hass, self.coordinator.ble_device.address, connectable=True
-            )
-            if ble_device is None:
-                return
-            device._device = ble_device
-
-            entity_id = self.options.get(CONF_WEATHER_ENTITY)
-            state = self.hass.states.get(entity_id) if entity_id else None
-            stale_after = timedelta(
-                minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180)
-            )
-            stale = (
-                state is None
-                or now - state.last_updated > stale_after
-                or state.state in ("unknown", "unavailable")
-            )
-
-            if stale:
-                await self._async_hide_weather_slots(device)
-            else:
-                await self._async_restore_weather_slots(device)
-                values = weather_values(
-                    state.attributes, self.hass.config.units.temperature_unit
+            async with self.coordinator.display_lock:
+                device = self.coordinator.device
+                if not isinstance(device, switchbot.SwitchbotMeterProCO2):
+                    return
+                ble_device = bluetooth.async_ble_device_from_address(
+                    self.hass, self.coordinator.ble_device.address, connectable=True
                 )
-                if values:
-                    await device.set_weather(**values)
+                if ble_device is None:
+                    return
+                device._device = ble_device
 
-            if self.options.get(CONF_WEATHER_SYNC_CLOCK, False):
-                await self._async_sync_clock(device, now)
+                entity_id = self.options.get(CONF_WEATHER_ENTITY)
+                state = self.hass.states.get(entity_id) if entity_id else None
+                stale_after = timedelta(
+                    minutes=self.options.get(CONF_WEATHER_STALE_AFTER, 180)
+                )
+                stale = (
+                    state is None
+                    or now - state.last_updated > stale_after
+                    or state.state in ("unknown", "unavailable")
+                )
+
+                if stale:
+                    await self._async_hide_weather_slots(device)
+                else:
+                    await self._async_restore_weather_slots(device)
+                    values = weather_values(
+                        {**state.attributes, "condition": state.state}, self.hass.config.units.temperature_unit
+                    )
+                    if values:
+                        await device.set_weather(**values)
+
+                if self.options.get(CONF_WEATHER_SYNC_CLOCK, False):
+                    await self._async_sync_clock(device, now)
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
             _LOGGER.warning(
                 "Weather sync failed for %s", self.coordinator.device_name, exc_info=True
@@ -130,13 +135,6 @@ class WeatherSynchronizer:
         """Hide stale weather by changing only slots currently using local weather."""
         settings = await device.get_device_settings()
         slots = settings.get("display_slots", [])
-        if self.options.get(CONF_WEATHER_RESTORE_SOURCE, False):
-            if self._hidden_slots is None:
-                self._hidden_slots = [
-                    {"slot": index, **slot}
-                    for index, slot in enumerate(slots, start=1)
-                    if slot.get("source") is MeterProDisplaySource.LOCAL_WEATHER
-                ]
         for index, slot in enumerate(slots, start=1):
             if slot.get("source") is MeterProDisplaySource.LOCAL_WEATHER:
                 await device.set_display_source(
@@ -145,19 +143,22 @@ class WeatherSynchronizer:
                     outdoor_icon=bool(slot.get("outdoor_icon")),
                 )
 
+                if self.options.get(CONF_WEATHER_RESTORE_SOURCE):
+                    self.coordinator.hidden_slots[index] = slot.copy()
+
     async def _async_restore_weather_slots(self, device: Any) -> None:
         """Restore sources only when the user explicitly opted in."""
         if not self.options.get(CONF_WEATHER_RESTORE_SOURCE, False):
             return
-        if not self._hidden_slots:
-            return
-        slots, self._hidden_slots = self._hidden_slots, None
-        for slot in slots:
-            await device.set_display_source(
-                slot=slot["slot"],
-                source=slot["source"],
-                outdoor_icon=bool(slot.get("outdoor_icon")),
-            )
+        hidden = self.coordinator.hidden_slots
+        if hidden:
+            current = (await device.get_device_settings()).get("display_slots", [])
+            for index, slot in list(hidden.items()):
+                if len(current) < index:
+                    continue
+                if current[index - 1] == {**slot, "source": MeterProDisplaySource.NONE}:
+                    await device.set_display_source(slot=index, **slot)
+                del hidden[index]
 
     async def _async_sync_clock(self, device: Any, now: datetime) -> None:
         """Correct device clock only when it is materially out of sync."""
@@ -165,7 +166,7 @@ class WeatherSynchronizer:
         timestamp = int(now.timestamp())
         if abs(timestamp - current["timestamp"]) < 60:
             return
-        offset_minutes = int((now.utcoffset() or timedelta()).total_seconds() // 60)
+        offset_minutes = int((dt_util.as_local(now).utcoffset() or timedelta()).total_seconds() // 60)
         offset_hours, minute_remainder = divmod(offset_minutes, 60)
         await device.set_datetime(timestamp, offset_hours, minute_remainder)
 
