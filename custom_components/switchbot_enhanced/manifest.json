@@ -32,7 +32,7 @@
     "sensors"
   ],
   "codeowners": [
-    "@mathismueller"
+    "@robinerhardt"
   ],
   "config_flow": true,
   "connectivity": [
