@@ -366,13 +366,13 @@ async def test_comfort_range_numbers(mock_meter_pro_coordinator):
 
     # Read value
     await cold._async_read_value()
-    assert cold.native_value == 18.0
+    assert cold.native_value == 20.0
     await hot._async_read_value()
     assert hot.native_value == 26.0
     await dry._async_read_value()
-    assert dry.native_value == 30
+    assert dry.native_value == 40
     await wet._async_read_value()
-    assert wet.native_value == 70
+    assert wet.native_value == 60
 
     # Write value
     with patch.object(cold, "async_write_ha_state"):
@@ -380,8 +380,8 @@ async def test_comfort_range_numbers(mock_meter_pro_coordinator):
         mock_meter_pro_coordinator.device.set_comfortlevel.assert_awaited_once_with(
             cold=19.5,
             hot=26.0,
-            dry=30,
-            wet=70,
+            dry=40,
+            wet=60,
         )
 
 

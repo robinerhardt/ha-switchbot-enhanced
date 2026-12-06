@@ -19,7 +19,7 @@ def mock_meter_pro_device():
     dev.set_date_display_format = AsyncMock()
     dev.set_button_function = AsyncMock()
     dev.get_comfortlevel = AsyncMock(
-        return_value=(20.0, 26.0, 40, 60)
+        return_value={"cold": 20.0, "hot": 26.0, "dry": 40, "wet": 60}
     )
     dev.set_comfortlevel = AsyncMock()
     dev.get_temperature_humidity_offsets = AsyncMock(

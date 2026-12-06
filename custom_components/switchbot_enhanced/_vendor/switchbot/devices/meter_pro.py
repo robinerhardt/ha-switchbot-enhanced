@@ -504,6 +504,21 @@ class SwitchbotMeterPro(SwitchbotDevice):
         result = await self._send_command(payload)
         self._validate_result("set_temperature_update_interval", result)
 
+    async def get_comfortlevel(self) -> dict[str, float | int]:
+        """Read the four comfort limits returned by the meter."""
+        reply = await self._send_command(f"{QUERY_HEADER}020101")
+        reply = self._validate_result("get_comfortlevel", reply, min_length=8)
+        if reply[1] not in (0, 1):
+            raise SwitchbotOperationError("Unexpected comfort profile")
+        hot_byte, wet, tenths, cold_byte, dry = reply[2:7]
+        if (tenths >> 4) not in (0, 5) or (tenths & 15) not in (0, 5):
+            raise SwitchbotOperationError("Unsupported comfort temperature precision")
+        hot = ((hot_byte & 127) + (tenths >> 4) / 10) * (1 if hot_byte & 128 else -1)
+        cold = ((cold_byte & 127) + (tenths & 15) / 10) * (1 if cold_byte & 128 else -1)
+        if not (-20 <= cold < hot <= 80 and 1 <= dry < wet <= 99):
+            raise SwitchbotOperationError("Invalid comfort limits in device response")
+        return {"cold": cold, "hot": hot, "dry": dry, "wet": wet}
+
     async def set_comfortlevel(
         self, cold: float, hot: float, dry: int, wet: int
     ) -> None:
@@ -518,18 +533,14 @@ class SwitchbotMeterPro(SwitchbotDevice):
         if dry >= wet:
             raise ValueError("Dry should be smaller than Wet")
 
-        point_five = _get_point_five_byte(cold, hot)
-        cold_byte = _encode_comfort_temperature(int(cold))
-        hot_byte = _encode_comfort_temperature(int(hot))
-
-        payload = (
-            f"{COMMAND_COMFORTLEVEL}"
-            f"{hot_byte}"
-            f"{wet:02x}"
-            f"{point_five}"
-            f"{cold_byte}"
-            f"{dry:02x}"
-        )
+        if not (-20 <= cold < hot <= 80 and 1 <= dry < wet <= 99):
+            raise ValueError("Comfort limits outside supported range")
+        if any(v * 2 != int(v * 2) for v in (cold, hot)):
+            raise ValueError("Use half-degree steps for comfort limits")
+        cold_decimal, cold_integer = _encode_weather_temperature(cold)
+        hot_decimal, hot_integer = _encode_weather_temperature(hot)
+        limits = bytes((hot_integer, wet, hot_decimal << 4 | cold_decimal, cold_integer, dry))
+        payload = COMMAND_COMFORTLEVEL + limits.hex()
         result = await self._send_command(payload)
         self._validate_result("set_comfortlevel", result)
 

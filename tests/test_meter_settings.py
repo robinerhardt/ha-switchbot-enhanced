@@ -65,3 +65,14 @@ async def test_services_on_isolated_home_assistant(tmp_path):
             registered["meter_pro_set_usb_interval"].schema({"device_id": "test", "seconds": 0})
     finally:
         await hass.async_stop()
+
+
+async def test_comfort_profile_round_trip_near_zero():
+    meter = object.__new__(SwitchbotMeterPro)
+    meter._send_command = AsyncMock(side_effect=[bytes.fromhex("0101803c55002800"), b"\x01"])
+    limits = await meter.get_comfortlevel()
+    assert limits == {"cold": -0.5, "hot": 0.5, "dry": 40, "wet": 60}
+    await meter.set_comfortlevel(**limits)
+    assert meter._send_command.await_args_list == [
+        call("570f69020101"), call("570f68020188803c550028")
+    ]

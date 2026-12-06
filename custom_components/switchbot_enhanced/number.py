@@ -103,9 +103,31 @@ class SwitchBotMeterProCO2DisplayTimeOffsetNumber(
         self._attr_native_value = round(offset_seconds / _SECONDS_IN_MINUTE)
 
 
-class SwitchBotMeterProComfortColdNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+class _ComfortLimitNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+    """Read and update a single field of the shared comfort profile."""
+
+    field: str
+
+    @exception_handler
+    async def async_set_native_value(self, value: float) -> None:
+        async with self.coordinator.display_lock:
+            limits = await self._device.get_comfortlevel()
+            if self.field in ("dry", "wet") and value != int(value):
+                raise ValueError("Use whole percentage points for humidity")
+            limits[self.field] = int(value) if self.field in ("dry", "wet") else value
+            await self._device.set_comfortlevel(**limits)
+        self._attr_native_value = value
+        self.async_write_ha_state()
+
+    async def _async_read_value(self) -> None:
+        limits = await self._device.get_comfortlevel()
+        self._attr_native_value = limits[self.field]
+
+
+class SwitchBotMeterProComfortColdNumber(_ComfortLimitNumber):
     """Comfort Cold temperature threshold."""
 
+    field = "cold"
     _device: switchbot.SwitchbotMeterPro
     _attr_device_class = NumberDeviceClass.TEMPERATURE
     _attr_entity_category = EntityCategory.CONFIG
@@ -120,28 +142,12 @@ class SwitchBotMeterProComfortColdNumber(SwitchbotConnectionPolledEntity, Number
         """Initialize comfort cold threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_comfort_cold"
-        self._attr_native_value = 18.0
-
-    @exception_handler
-    @override
-    async def async_set_native_value(self, value: float) -> None:
-        """Set comfort cold threshold."""
-        await self._device.set_comfortlevel(
-            cold=value, hot=26.0, dry=30, wet=70
-        )
-        self._attr_native_value = value
-        self.async_write_ha_state()
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 18.0
 
 
-class SwitchBotMeterProComfortHotNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+class SwitchBotMeterProComfortHotNumber(_ComfortLimitNumber):
     """Comfort Hot temperature threshold."""
 
+    field = "hot"
     _device: switchbot.SwitchbotMeterPro
     _attr_device_class = NumberDeviceClass.TEMPERATURE
     _attr_entity_category = EntityCategory.CONFIG
@@ -156,28 +162,12 @@ class SwitchBotMeterProComfortHotNumber(SwitchbotConnectionPolledEntity, NumberE
         """Initialize comfort hot threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_comfort_hot"
-        self._attr_native_value = 26.0
-
-    @exception_handler
-    @override
-    async def async_set_native_value(self, value: float) -> None:
-        """Set comfort hot threshold."""
-        await self._device.set_comfortlevel(
-            cold=18.0, hot=value, dry=30, wet=70
-        )
-        self._attr_native_value = value
-        self.async_write_ha_state()
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 26.0
 
 
-class SwitchBotMeterProComfortDryNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+class SwitchBotMeterProComfortDryNumber(_ComfortLimitNumber):
     """Comfort Dry relative humidity threshold."""
 
+    field = "dry"
     _device: switchbot.SwitchbotMeterPro
     _attr_device_class = NumberDeviceClass.HUMIDITY
     _attr_entity_category = EntityCategory.CONFIG
@@ -192,28 +182,12 @@ class SwitchBotMeterProComfortDryNumber(SwitchbotConnectionPolledEntity, NumberE
         """Initialize comfort dry threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_comfort_dry"
-        self._attr_native_value = 30
-
-    @exception_handler
-    @override
-    async def async_set_native_value(self, value: float) -> None:
-        """Set comfort dry threshold."""
-        await self._device.set_comfortlevel(
-            cold=18.0, hot=26.0, dry=int(value), wet=70
-        )
-        self._attr_native_value = int(value)
-        self.async_write_ha_state()
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 30
 
 
-class SwitchBotMeterProComfortWetNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+class SwitchBotMeterProComfortWetNumber(_ComfortLimitNumber):
     """Comfort Wet relative humidity threshold."""
 
+    field = "wet"
     _device: switchbot.SwitchbotMeterPro
     _attr_device_class = NumberDeviceClass.HUMIDITY
     _attr_entity_category = EntityCategory.CONFIG
@@ -228,23 +202,6 @@ class SwitchBotMeterProComfortWetNumber(SwitchbotConnectionPolledEntity, NumberE
         """Initialize comfort wet threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_comfort_wet"
-        self._attr_native_value = 70
-
-    @exception_handler
-    @override
-    async def async_set_native_value(self, value: float) -> None:
-        """Set comfort wet threshold."""
-        await self._device.set_comfortlevel(
-            cold=18.0, hot=26.0, dry=30, wet=int(value)
-        )
-        self._attr_native_value = int(value)
-        self.async_write_ha_state()
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 70
 
 
 class SwitchBotMeterProTemperatureOffsetNumber(
