@@ -128,18 +128,18 @@ async def async_meter_pro_set_weather(call: ServiceCall) -> None:
             translation_key="weather_not_supported_device",
         )
 
-    if call.hass:
-        with contextlib.suppress(Exception):
-            if ble_device := bluetooth.async_ble_device_from_address(
-                call.hass, coordinator.ble_device.address, connectable=True
-            ):
-                coordinator.device._device = ble_device
-
-    await coordinator.device.set_weather(
-        icon=ICON_MAP[icon_str] if icon_str is not None else None,
-        temperature_c=call.data.get(ATTR_TEMPERATURE),
-        humidity=call.data.get(ATTR_HUMIDITY),
-    )
+    async with coordinator.display_lock:
+        ble_device = bluetooth.async_ble_device_from_address(
+            call.hass, coordinator.ble_device.address, connectable=True
+        )
+        if ble_device is None or coordinator.unloading:
+            raise ServiceValidationError("Device is unavailable")
+        coordinator.device._device = ble_device
+        await coordinator.device.set_weather(
+            icon=ICON_MAP[icon_str] if icon_str is not None else None,
+            temperature_c=call.data.get(ATTR_TEMPERATURE),
+            humidity=call.data.get(ATTR_HUMIDITY),
+        )
 
 
 async def async_meter_pro_set_external_sensor_mac(call: ServiceCall) -> None:

@@ -523,7 +523,7 @@ async def test_meter_pro_set_weather_service(mock_meter_pro_co2_coordinator):
     with patch(
         "custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
         return_value=mock_entry,
-    ):
+    ), patch("custom_components.switchbot_enhanced.services.bluetooth.async_ble_device_from_address"):
         await async_meter_pro_set_weather(call)
         mock_meter_pro_co2_coordinator.device.set_weather.assert_awaited_once_with(
             icon=1, temperature_c=None, humidity=None
@@ -546,7 +546,7 @@ async def test_meter_pro_set_weather_service_temperature_humidity(
     with patch(
         "custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
         return_value=mock_entry,
-    ):
+    ), patch("custom_components.switchbot_enhanced.services.bluetooth.async_ble_device_from_address"):
         await async_meter_pro_set_weather(call)
         mock_meter_pro_co2_coordinator.device.set_weather.assert_awaited_once_with(
             icon=None, temperature_c=-3.5, humidity=87.0
@@ -727,3 +727,17 @@ async def test_active_alarm_modes(mock_meter_pro_coordinator, mode, active):
     mock_meter_pro_coordinator.device.get_active_alarm_status = AsyncMock(return_value={"raw": mode})
     await sensor._async_read_value()
     assert sensor.is_on is active
+
+@pytest.mark.parametrize(("reachable", "unloading"), [(False, False), (True, True)])
+async def test_manual_weather_guard(mock_meter_pro_co2_coordinator, reachable, unloading):
+    coord = mock_meter_pro_co2_coordinator
+    coord.unloading = unloading
+    call = MagicMock(data={"device_id": "meter", "icon": "sunny"})
+    with patch("custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
+               return_value=MagicMock(runtime_data=coord)), patch(
+        "custom_components.switchbot_enhanced.services.bluetooth.async_ble_device_from_address",
+        return_value=coord.ble_device if reachable else None,
+    ):
+        with pytest.raises(ServiceValidationError):
+            await async_meter_pro_set_weather(call)
+    coord.device.set_weather.assert_not_awaited()
