@@ -16,7 +16,6 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import (
     SwitchbotConnectionPolledEntity,
-    SwitchbotEntity,
     exception_handler,
 )
 
@@ -46,7 +45,7 @@ async def async_setup_entry(
 
 
 class SwitchBotMeterProBatteryIndicatorSwitch(
-    SwitchbotEntity, SwitchEntity, RestoreEntity
+    SwitchbotConnectionPolledEntity, SwitchEntity
 ):
     """Representation of a Switchbot Meter Pro battery indicator toggle switch."""
 
@@ -59,13 +58,11 @@ class SwitchBotMeterProBatteryIndicatorSwitch(
         """Initialize the battery indicator switch."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}-battery_indicator"
-        self._attr_is_on = True
 
-    async def async_added_to_hass(self) -> None:
-        """Handle entity which will be added."""
-        await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._attr_is_on = last_state.state == STATE_ON
+    async def _async_read_value(self) -> None:
+        """Read whether the battery icon is always visible."""
+        settings = await self._device.get_device_settings()
+        self._attr_is_on = settings.get("battery_icon_always")
 
     @exception_handler
     @override

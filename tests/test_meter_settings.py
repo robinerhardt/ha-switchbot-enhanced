@@ -76,3 +76,27 @@ async def test_comfort_profile_round_trip_near_zero():
     assert meter._send_command.await_args_list == [
         call("570f69020101"), call("570f68020188803c550028")
     ]
+
+
+@pytest.mark.parametrize(("tail", "date", "battery"), [
+    (b"", None, None),
+    (bytes.fromhex("003c00"), "mm_dd", None),
+    (bytes.fromhex("003c010000"), "dd_mm", False),
+    (bytes.fromhex("003c000001"), "mm_dd", True),
+    (bytes.fromhex("003cff00ff"), None, None),
+])
+async def test_display_readback(mock_meter_pro_coordinator, tail, date, battery):
+    from custom_components.switchbot_enhanced.select import SwitchBotMeterProDateFormatSelect
+    from custom_components.switchbot_enhanced.switch import SwitchBotMeterProBatteryIndicatorSwitch
+
+    meter = object.__new__(SwitchbotMeterPro)
+    meter._send_command = AsyncMock(return_value=b"\x01" + bytes(14) + tail)
+    settings = await meter.get_device_settings()
+    assert len(settings["display_slots"]) == 2
+    mock_meter_pro_coordinator.device.get_device_settings.return_value = settings
+    date_entity = SwitchBotMeterProDateFormatSelect(mock_meter_pro_coordinator)
+    battery_entity = SwitchBotMeterProBatteryIndicatorSwitch(mock_meter_pro_coordinator)
+    await date_entity._async_read_value()
+    await battery_entity._async_read_value()
+    assert date_entity.current_option == date
+    assert battery_entity.is_on is battery

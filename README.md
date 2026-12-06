@@ -35,6 +35,8 @@ On the CO₂ model, you can enable the **USB CO₂ measurement interval** and **
 
 Use **Set USB-powered CO2 measurement interval** to change the USB setting in seconds. The action reads the value back before reporting success. On either model, **Configure temperature or humidity alarm** updates one channel while preserving the other. Choose Celsius (−20 to 80 in tenths) or relative humidity (0 to 99 in whole percent), then select an inside-range, outside-range or off mode. [SwitchBot BLE settings](https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md#meter-pro-and-meter-pro-co2-settings)
 
+Both models read the date format and battery-icon setting from the display profile when the firmware reports them. Missing or unrecognized settings appear as unknown.
+
 Both models read the four comfort limits from the meter. Changing one limit keeps the other three values, including limits set in the SwitchBot app.
 
 The optional **Active device alarm** diagnostic sensor shows the last polled alarm status on either model. For Meter Pro CO₂, the **Configure Meter Pro CO2 alarm** action accepts both limits (400–2000 ppm in 100 ppm steps) and an inside-range, outside-range or off mode.

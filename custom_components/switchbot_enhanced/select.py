@@ -225,7 +225,11 @@ class SwitchBotMeterProDateFormatSelect(SwitchbotConnectionPolledEntity, SelectE
 
     @override
     async def _async_read_value(self) -> None:
-        """The device exposes no date-format getter."""
+        """Read the configured date format when reported by the firmware."""
+        settings = await self._device.get_device_settings()
+        self._attr_current_option = {True: DATE_FORMAT_MM_DD, False: DATE_FORMAT_DD_MM}.get(
+            settings.get("month_first")
+        )
 
 
 class SwitchBotMeterProCO2BuzzerVolumeSelect(

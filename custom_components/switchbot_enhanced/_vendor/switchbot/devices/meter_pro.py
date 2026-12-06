@@ -647,7 +647,7 @@ class SwitchbotMeterPro(SwitchbotDevice):
         data: dict[str, Any] = {
             "raw": result[1:].hex(),
         }
-        if len(result) >= 18:
+        if len(result) >= 15:
             data["outdoor_mode"] = bool(
                 (result[1] & 0x0F) == 2 or ((result[1] >> 4) & 0x0F) == 2
             )
@@ -655,7 +655,6 @@ class SwitchbotMeterPro(SwitchbotDevice):
             mac_2 = ":".join(f"{b:02x}" for b in result[9:15])
             data["external_sensor_mac_1"] = mac_1 if mac_1 != "00:00:00:00:00:00" else None
             data["external_sensor_mac_2"] = mac_2 if mac_2 != "00:00:00:00:00:00" else None
-            data["temperature_update_interval"] = int.from_bytes(result[15:17], "big")
             data["display_slots"] = [
                 {
                     "source": _decode_display_source(result[2] >> 4),
@@ -666,6 +665,12 @@ class SwitchbotMeterPro(SwitchbotDevice):
                     "outdoor_icon": result[1] & 0x0F == 0x02,
                 },
             ]
+        if len(result) >= 17:
+            data["temperature_update_interval"] = int.from_bytes(result[15:17], "big")
+        if len(result) >= 18 and result[17] in (0, 1):
+            data["month_first"] = result[17] == 0
+        if len(result) >= 20 and result[19] in (0, 1):
+            data["battery_icon_always"] = bool(result[19])
         return data
 
     async def set_display_source(
