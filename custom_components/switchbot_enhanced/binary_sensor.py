@@ -2,8 +2,7 @@
 
 from typing import override
 
-import switchbot
-
+from custom_components.switchbot_enhanced._vendor import switchbot
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,

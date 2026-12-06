@@ -4,8 +4,8 @@ from datetime import timedelta
 import logging
 from typing import override
 
-import switchbot
-from switchbot.devices.meter_pro import MAX_TIME_OFFSET
+from custom_components.switchbot_enhanced._vendor import switchbot
+from custom_components.switchbot_enhanced._vendor.switchbot.devices.meter_pro import MAX_TIME_OFFSET
 
 from homeassistant.components.number import (
     NumberDeviceClass,

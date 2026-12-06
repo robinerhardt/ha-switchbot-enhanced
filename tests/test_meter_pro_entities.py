@@ -3,7 +3,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
-from switchbot import SwitchbotModel
+from custom_components.switchbot_enhanced._vendor.switchbot import SwitchbotModel
 
 from homeassistant.exceptions import ServiceValidationError
 from custom_components.switchbot_enhanced.binary_sensor import (
@@ -267,7 +267,7 @@ async def test_weather_condition_select(mock_meter_pro_coordinator):
     assert "pouring" in entity.options
     assert entity.entity_registry_enabled_default is False
 
-    from switchbot import MeterProWeatherIcon
+    from custom_components.switchbot_enhanced._vendor.switchbot import MeterProWeatherIcon
     mock_meter_pro_coordinator.device.get_weather = AsyncMock(
         return_value={"icon": MeterProWeatherIcon.SUNNY}
     )

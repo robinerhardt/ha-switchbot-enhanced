@@ -14,7 +14,7 @@ to pull upstream work in.
 | Upstream | State |
 | --- | --- |
 | `homeassistant/core` `switchbot/` component | Reviewed through `12f6a28` (2026-11-05). Ported: `None`-returning config entry methods, dropped `_set_confirm_only`. Already aligned: `connectivity`, `categories`, deferred-first-read polling, non-blocking migration, `ConfigType` import source, typed config entries. |
-| `sblibs/pySwitchbot` (via our fork branch) | Fork branch includes everything through upstream `3.1.0` (`6d4feac`); zero upstream commits outstanding. Manifest pins `RReverser/pySwitchbot` commit `19580b0`. Upstream has **not** merged weather/threshold/calibration/external-MAC support, so the fork branch is still required. |
+| `sblibs/pySwitchbot` (via our fork branch) | Fork branch includes everything through upstream `3.1.0` (`6d4feac`); zero upstream commits outstanding. The vendored copy is pinned to `RReverser/pySwitchbot` commit `c1b07311efd344ed9c4f49e44b82195084af6c9f`. Upstream has **not** merged weather/threshold/calibration/external-MAC support, so the fork branch is still required. |
 
 ## Intentional divergences (do not "port back")
 
@@ -52,7 +52,7 @@ gh api repos/home-assistant/core/commits/<FULL_SHA> \
 #    run hassfest + HACS validation, note the new HEAD SHA here.
 ```
 
-### B. pySwitchbot library (two hops: upstream → fork branch → manifest pin)
+### B. pySwitchbot library (upstream → fork branch → vendored copy)
 
 ```bash
 # 1. In the pySwitchbot clone, check what's new upstream:
@@ -63,14 +63,15 @@ git checkout feature/meter-pro-co2
 git rebase upstream/main
 cd pySwitchbot && ../.venv/bin/pytest tests/test_meter_pro.py tests/test_meter_pro_weather.py
 git push --force-with-lease
-# 3. Pin the new fork commit in this repo's manifest.json
-#    ("PySwitchbot@git+https://github.com/RReverser/pySwitchbot.git@<SHA>"),
-#    update the SHA in the table above, push, and cut a release.
+# 3. Copy the switchbot package and MIT LICENSE from the reviewed commit
+#    into custom_components/switchbot_enhanced/_vendor/.
+#    Rewrite any absolute switchbot imports to the private namespace.
+#    Review dependencies against HA constraints, update the pin above,
+#    run tests and cut a release.
 ```
 
-The manifest deliberately pins a **commit SHA**, not the branch: every
-library change lands here as an explicit, reviewable bump instead of a
-silent moving target.
+Do not add PySwitchbot back to manifest requirements. Core uses the public
+`switchbot` package; this integration imports its private copy instead.
 
 ## The long-term fix
 

@@ -4,7 +4,7 @@ import logging
 from typing import Any, override
 
 import probatio
-from switchbot import (
+from custom_components.switchbot_enhanced._vendor.switchbot import (
     SwitchbotAccountConnectionError,
     SwitchBotAdvertisement,
     SwitchbotApiError,

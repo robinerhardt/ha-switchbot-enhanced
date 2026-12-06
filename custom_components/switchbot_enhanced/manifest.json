@@ -27,21 +27,30 @@
       "manufacturer_id": 741
     }
   ],
-  "categories": ["sensors"],
+  "categories": [
+    "sensors"
+  ],
   "codeowners": [
     "@mathismueller"
   ],
   "config_flow": true,
-  "connectivity": ["bluetooth"],
-  "dependencies": ["bluetooth_adapters"],
-  "documentation": "https://github.com/mathismueller/ha-switchbot",
+  "connectivity": [
+    "bluetooth"
+  ],
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
+  "documentation": "https://github.com/robinerhardt/ha-switchbot-enhanced",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/mathismueller/ha-switchbot/issues",
-  "loggers": ["switchbot"],
+  "issue_tracker": "https://github.com/robinerhardt/ha-switchbot-enhanced/issues",
+  "loggers": [
+    "custom_components.switchbot_enhanced._vendor.switchbot"
+  ],
   "quality_scale": "gold",
   "requirements": [
-    "PySwitchbot@git+https://github.com/RReverser/pySwitchbot.git@c1b07311efd344ed9c4f49e44b82195084af6c9f"
+    "bleak>=0.19.0",
+    "bleak-retry-connector>=3.4.0"
   ],
-  "version": "2.0.0"
+  "version": "2.0.1"
 }
