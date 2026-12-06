@@ -3,15 +3,10 @@
 # SwitchBot Meter Pro Enhanced for Home Assistant
 
 [![Latest release](https://img.shields.io/github/v/release/robinerhardt/ha-switchbot-enhanced)](https://github.com/robinerhardt/ha-switchbot-enhanced/releases/latest)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom%20integration-blue)](https://github.com/robinerhardt/ha-switchbot-enhanced)
-[![Python compatibility](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml)
-[![Hassfest](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/hassfest.yaml)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Home Assistant 2026.11+](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Tests](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml)
 
-Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additional device controls in Home Assistant. Communicate locally over Bluetooth, without requiring the SwitchBot cloud or a SwitchBot Hub.
-
-> **About this fork:** This is an independent fork of [RReverser/ha-switchbot](https://github.com/RReverser/ha-switchbot), originally developed by [Mathis Müller](https://github.com/mathismueller/ha-switchbot). It retains their Meter Pro enhancements and isolates the modified Bluetooth library so it can coexist with the official Home Assistant SwitchBot integration.
+A local Bluetooth integration for the **SwitchBot Meter Pro** and **Meter Pro CO₂**. It works with a Bluetooth adapter or a connectable Bluetooth proxy. A SwitchBot account or Hub is optional.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -20,285 +15,119 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 
 <!-- ha-marketplace:exclude-end -->
 
-[Installation](#installation) · [Configuration](#configuration) · [Local weather](#display-local-weather) · [History preview](#device-history-preview) · [Troubleshooting](#troubleshooting)
-
 ## Highlights
 
-- Push weather conditions, outdoor temperature and humidity directly to the Meter Pro CO₂ over Bluetooth.
-- Choose which data source is displayed on each LCD profile.
-- Control measurement intervals, comfort thresholds, clock settings and more.
-- Use a local Bluetooth adapter or an existing connectable ESPHome Bluetooth proxy.
-- Keep the official SwitchBot integration for locks, curtains and other devices.
-- No custom device firmware or additional ESP32 weather beacon is required for direct weather updates on the CO₂ model.
-
-On the CO₂ model, you can enable the **USB CO₂ measurement interval** and **CO₂ reporting threshold** diagnostic sensors to read the current settings in seconds and ppm.
-
-On the device page, enter a whole number of seconds under **CO₂ measurement interval (USB)**. The separate battery selector addresses the battery profile. **Top button function** controls the extra action performed when the top button refreshes the readings. **Show OUT icon on display** changes the IN/OUT label on both slots. Use **Display source (slot 2)** to choose the actual readings.
-
-Use **Set USB-powered CO2 measurement interval** to change the USB setting in seconds. The action reads the value back before reporting success. On either model, **Configure temperature or humidity alarm** updates one channel while preserving the other. Choose Celsius (−20 to 80 in tenths) or relative humidity (0 to 99 in whole percent), then select an inside-range, outside-range or off mode. [SwitchBot BLE settings](https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md#meter-pro-and-meter-pro-co2-settings)
-
-Both models read the date format and battery-icon setting from the display profile when the firmware reports them. Missing or unrecognized settings appear as unknown.
-
-Both models read the four comfort limits from the meter. Changing one limit keeps the other three values, including limits set in the SwitchBot app.
-
-The optional **Active device alarm** diagnostic sensor shows the last polled alarm status on either model. For Meter Pro CO₂, the **Configure Meter Pro CO2 alarm** action accepts both limits (400–2000 ppm in 100 ppm steps) and an inside-range, outside-range or off mode.
-
-On the Meter Pro CO₂, use the **Play alarm sound** button in a dashboard or call it from an automation with **Button: Press**. It briefly toggles the alarm sound setting to trigger the device's confirmation tone, then restores and verifies the previous alarm mode and volume. It skips playback if a device alarm is already active. The tone depends on firmware behavior. If Bluetooth disconnects during restoration, check the alarm settings on the meter.
+- **Home Assistant weather on the meter.** Pick a weather entity to show its current condition, outdoor temperature and humidity on the Meter Pro CO₂ display. Use a weather provider or combine its condition with readings from your own outdoor sensors.
+- **Indoor and outdoor readings on one display.** Choose the meter's own readings, Home Assistant weather, or a paired SwitchBot Outdoor Meter. On the CO₂ model, optionally alternate between indoor readings and weather while on USB power.
+- **Clock and device controls.** Sync the clock automatically or on demand, set a time zone per meter, choose the top-button function, and adjust measurement intervals, comfort limits, alarms and calibration.
+- **CO₂ extras.** Read CO₂, set the USB measurement interval and air-quality thresholds, and preview or import verified batches of device history.
 
 ## Compatibility
 
-| | Meter Pro | Meter Pro CO₂ |
+| Feature | Meter Pro | Meter Pro CO₂ |
 | --- | :---: | :---: |
-| Temperature, humidity and battery readings | Yes | Yes |
-| CO₂ readings and dedicated CO₂ controls | No | Yes |
-| Weather condition selector | Not exposed | Exposed |
-| Direct weather temperature and humidity | Not exposed | Available in vendored library |
-| Display-source action and slot 2 selector | Available in integration | Available in integration |
-| External Outdoor Meter pairing / ESPHome beacon | Supported by inherited implementation | Supported by inherited implementation |
+| Temperature, humidity, battery, clock and display controls | ✓ | ✓ |
+| Paired SwitchBot Outdoor Meter | ✓ | ✓ |
+| Home Assistant weather on the display | | ✓ |
+| CO₂ readings, controls and history import | | ✓ |
 
-Requires **Home Assistant 2026.11 or newer**. Automated library isolation and platform import checks have passed on Home Assistant 2026.12.0. The fork uses reverse-engineered BLE commands; hardware and firmware compatibility are not guaranteed. Physical-device testing of this fork remains pending, particularly on the non-CO₂ model.
+Requires **Home Assistant 2026.11 or newer**. Firmware can affect which settings the meter reports or applies. Automated tests run on Home Assistant 2026.12.0. Some BLE features still need confirmation across hardware and firmware versions, particularly on the regular Meter Pro.
+
+The enhanced integration sets up only these two models. You can keep the [official SwitchBot integration](https://www.home-assistant.io/integrations/switchbot/) for other devices and existing automations.
 
 <!-- ha-marketplace:exclude-start -->
 
 ## Installation
 
-**Do I need the official SwitchBot integration?** No. Automatic discovery and manual setup accept only Meter Pro and Meter Pro CO₂. Enhanced connects to these two models independently. You need a Bluetooth adapter or a connectable Bluetooth proxy accessible to Home Assistant. Keep the [official SwitchBot Bluetooth integration](https://www.home-assistant.io/integrations/switchbot/) configured for any other devices or existing automations that use its entities.
+1. Open the **Marketplace** button above, or add `robinerhardt/ha-switchbot-enhanced` under **Settings → Marketplace → Custom repositories** as an **Integration**.
+2. Install **SwitchBot Meter Pro (Enhanced)** and restart Home Assistant if prompted.
+3. Go to **Settings → Devices & services** and add your discovered meter through **SwitchBot Meter Pro (Enhanced)**.
 
-### Home Assistant Marketplace (recommended)
+<details>
+<summary>Manual installation or switching from another fork</summary>
 
-1. Open **Settings → Marketplace** in Home Assistant.
-2. Open the menu and choose **Custom repositories**.
-3. Add `https://github.com/robinerhardt/ha-switchbot-enhanced` as an **Integration**, or use the Marketplace button above.
-4. Install SwitchBot Meter Pro (Enhanced) and restart Home Assistant if requested.
-5. Under **Settings → Devices & services**, add the enhanced integration or use the setup button above.
+For manual installation, copy the complete [custom_components/switchbot_enhanced](custom_components/switchbot_enhanced/) directory, including its private library, into your Home Assistant configuration directory under `custom_components/`. Restart Home Assistant and add the integration.
 
-If switching from a different fork, first back up Home Assistant. Remove the old custom repository and its installed integration files before installing this fork, so two repositories do not manage the same domain. Keep existing enhanced configuration entries if possible, and verify them after restarting; migration of entity IDs is not guaranteed.
+If switching from a fork that already uses the `switchbot_enhanced` domain, back up Home Assistant and remove that fork's installation before installing this one. Check your entities after restarting, since existing entity IDs may differ.
 
-### Manual installation
-
-Copy the complete [custom_components/switchbot_enhanced](custom_components/switchbot_enhanced/) directory, including its private library, into your Home Assistant configuration directory under `custom_components/`. Restart Home Assistant and add the integration.
+</details>
 
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
-1. Ensure the Meter Pro is within range of a Bluetooth adapter or an ESPHome proxy with active connections enabled.
-2. Add the discovered device through **SwitchBot Meter Pro (Enhanced)**.
-3. Open its device page to find the available entities. Some advanced entities are disabled by default; enable them only if needed.
-4. Keep other SwitchBot products in the official integration. If the same Meter Pro is configured twice and experiences connection problems, disable its duplicate entry in the official integration, not the integration for your other devices.
+The **Configure** dialog opens after setup and can be reopened under **Settings → Devices & services**. Use the meter's device page to find its readings and controls. Optional entities can be enabled there.
 
-## Display local weather
+### Display local weather
 
-Automatic weather synchronization is optional and disabled by default. It is offered only for Meter Pro CO₂ because the vendored library implements its weather read/write methods on that model. The regular Meter Pro does not receive weather entities or weather service calls.
+On the **Meter Pro CO₂**:
 
-After adding a Meter Pro, Home Assistant opens the integration’s **Configure** dialog. You can change all settings there later. On the Meter Pro CO₂, select a weather entity in this dialog to start weather uploads. Clear the entity to stop uploads. Choose **Local weather** under **Display source (slot 2)** if you also want the outdoor readings on the lower display. The first upload starts when the integration starts and Bluetooth is reachable. Weather uploads default to every 60 minutes on batteries or with unknown power status, and every 15 minutes on USB. Weather is considered stale after 180 minutes. Temperature is converted to °C. Humidity outside 1–99% and missing values are skipped.
+1. Under **Configure**, select a **Weather entity** to start sending weather.
+2. On the device page, set **Display source (slot 2)** to **Local weather** to show outdoor temperature and humidity on the lower display.
 
-The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
+The separate weather symbol can update even when the lower display shows indoor readings. Clear the weather entity to stop sending weather.
 
-Automatic weather updates also send weather when the lower display is using another source. This can still update the separate weather symbol. Clear the weather entity if you use neither the symbol nor weather values. Meter readings and clock sync continue independently.
+**Using your own sensors?** Temperature and humidity sensors are separate `sensor.*` entities. To use them for the display, create a **Template Weather** entity. Use your outdoor sensors for temperature and humidity, and a weather provider for the condition icon. Then select that weather entity in the integration. [Template Weather documentation](https://www.home-assistant.io/integrations/template/#weather)
 
-With a weather entity selected, the manual **Weather condition** control is hidden. The optional weather temperature and humidity fields can still show the meter's stored values. Manual writes through those controls or the **Set Weather** action require clearing the weather entity in **Configure**.
+<details>
+<summary>Weather timing, automatic display switching and manual control</summary>
 
-The default **Set the lower display IN/OUT icon automatically** uses IN for the meter's own readings and OUT for Home Assistant weather or a paired Outdoor Meter when selecting the lower display source. To rotate the lower display between the meter and weather, set **Alternate indoor readings and weather** to an interval from 1 to 1440 minutes. The default of 0 keeps rotation off. Rotation requires USB power and leaves other display sources alone. Before switching to weather, the integration checks the latest fresh data in Home Assistant and uploads it only if it differs from the last confirmed values. At the regular upload interval, it checks the actual device values and skips the write when they already match.
+- Weather uploads default to **15 minutes on USB** and **60 minutes on batteries** or when power status is unknown. A clear night uses no weather icon. Missing measurements are skipped.
+- On USB, set **Alternate indoor readings and weather** to switch the lower display between the meter and weather. Enter `0` to turn it off. A switch to weather checks Home Assistant for fresh values and uploads changes before showing them.
+- Automatic IN/OUT marks the meter's own readings **IN** and weather or a paired outdoor sensor **OUT**. The mark is independent of the source.
+- Stale weather is hidden after **180 minutes** by default, provided Home Assistant is running and the meter is reachable. Enable **Show weather again after stale data clears** to restore the display automatically when fresh data returns.
+- To send values manually or from an automation, clear the weather entity and use **Meter Pro: Set Weather**. The action accepts an icon, temperature in °C and relative humidity in percent. Omitted values remain stored on the meter. Choose **Device sensor** to return the lower display to the meter's measurements.
 
-When weather is stale, the integration hides display slots that currently use local weather only while Home Assistant is running and Bluetooth can connect to the device. It changes those slots to `none`; stored weather values remain on the device. Restoring the previous source when fresh weather returns is a separate opt-in setting. Without that setting, change the slot back manually using the display-source action. Home Assistant shutdown or loss of Bluetooth does not trigger stale cleanup.
-
-On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send values manually if automatic sync is disabled.
-
-To switch the lower display back, select **Device sensor**. To stop weather uploads as well, clear the weather entity. For an Outdoor Meter, pair it with the slot first.
+</details>
 
 ### Device clock
 
-For either meter, configure **Automatically synchronize device clock** in the integration entry’s **Configure** dialog. The clock has its own interval (5–1440 minutes, default 60) and works without a weather entity. Clock checks are enabled by default when no clock preference has been saved, including after an upgrade. An explicitly disabled clock stays off. Leave **Device clock time zone** blank to follow Home Assistant. To set a different time zone for this meter, enter an IANA identifier such as `Europe/Berlin`. See the [full time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Saving a different time zone immediately attempts a one-time Bluetooth sync even if periodic sync is off. The selection applies to both manual and automatic clock sync. The first check runs after one interval; the sync button remains available for an immediate update.
+Enable **Automatically synchronize device clock** to correct drift or a changed time zone. Clock checks default to 60 minutes. Leave **Device clock time zone** blank to follow Home Assistant, or enter an identifier such as `Europe/Berlin`. The time zone applies to automatic sync and the **Sync date and time** button. [Time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
 
-
-## Device history preview
-
-For the Meter Pro CO₂, run `switchbot_enhanced.meter_pro_read_history` in **Developer Tools → Actions** with the enhanced device ID. The default preview returns 16 records starting at index 0. Use `offset` and `limit` (up to 64) to select a batch. The device supplies a range and sampling interval, from which the integration calculates Unix timestamps. Physical verification of page order and timing is pending.
+## Advanced features
 
 <details>
-<summary>Manually import a verified batch into Recorder</summary>
+<summary>Pair an Outdoor Meter or ESPHome beacon</summary>
 
-1. Compare the preview’s timestamps, order and measurements with the SwitchBot app for the same period. If they differ, stop at the preview.
-2. Run `switchbot_enhanced.meter_pro_import_history` with the same device, offset and limit. Paste the returned `preview_token`. If the readings have changed, the action asks for a new preview.
-3. The action queues minimum, mean and maximum values for temperature, humidity and CO₂ in three separate external statistics. Its response lists their IDs and the number of complete UTC hours queued. Existing sensor history stays separate. Repeating an import updates the same hourly rows.
+In **Developer Tools → Actions**, open **Meter Pro: Set External Sensor MAC** (`switchbot_enhanced.meter_pro_set_external_sensor_mac`). Select your display meter, enter the outdoor sensor's Bluetooth MAC address and choose **slot 2** for the lower display. Then select **Outdoor Meter** as the display source. The outdoor sensor broadcasts its readings directly to the display meter while in Bluetooth range.
 
-Only finished hours containing every expected sample are eligible. Use overlapping batches at hour boundaries. If one hour contains more than 64 samples, this bounded import cannot cover it. Recorder must be enabled. Imports run only when you invoke the action.
+An ESPHome beacon can also broadcast compatible data. Pair the beacon's Bluetooth address in the same way. To clear a pairing, use `00:00:00:00:00:00` and select the display source you want afterwards. [ESPHome example](examples/esphome_switchbot_outdoor_meter.yaml)
 
 </details>
 
 <details>
-<summary>Manual weather actions, YAML automation and display reset</summary>
+<summary>Device history preview and Recorder import</summary>
 
-### 1. Configure the display
+On the CO₂ model, use `switchbot_enhanced.meter_pro_read_history` in **Developer Tools → Actions**. The default preview contains 16 records. Use `offset` and `limit` to choose a batch of up to 64 records.
 
-Use **Developer tools → Actions** and select **Meter Pro: Set Display Source**. Replace the example device ID with the enhanced device's ID, or select the device in the visual action editor.
-
-```yaml
-action: switchbot_enhanced.meter_pro_set_display_source
-data:
-  device_id: YOUR_DEVICE_ID
-  slot: 2
-  source: local_weather
-  outdoor_icon: true
-```
-
-Slot 2 is the default visible profile on the CO₂ model according to the inherited implementation. You can leave slot 1 set to the internal sensor, allowing a return to indoor measurements via the physical button if data-source switching is enabled.
-
-### 2. Send test weather values
-
-```yaml
-action: switchbot_enhanced.meter_pro_set_weather
-data:
-  device_id: YOUR_DEVICE_ID
-  icon: partly_cloudy
-  temperature: 8.5
-  humidity: 72
-```
-
-Temperature is in °C and humidity in percent. Supported weather icons: `sunny`, `partly_cloudy`, `cloudy`, `rainy`, `pouring`, `heavy_rain`, `snowy`, `light_snow`, `heavy_snow`, `none`. Omitted values retain their previous setting.
-
-### 3. Optional YAML automation
-
-The built-in options above are recommended for automatic updates. A YAML automation remains available if you prefer to manage updates yourself; do not enable both methods for the same device.
-
-This example sends current conditions once per hour and after Home Assistant starts. Replace `weather.home` and `YOUR_DEVICE_ID`. It expects a weather entity that provides temperature in °C and humidity in percent; adapt it if your provider uses other units or separate sensors. Missing or out-of-range values are skipped rather than sending invalid data.
-
-```yaml
-alias: SwitchBot Meter Pro CO2 - Local weather
-triggers:
-  - trigger: time_pattern
-    hours: "/1"
-  - trigger: homeassistant
-    event: start
-conditions:
-  - condition: template
-    value_template: >-
-      {{ states('weather.home') not in ['unknown', 'unavailable']
-         and state_attr('weather.home', 'temperature_unit') == '°C'
-         and is_number(state_attr('weather.home', 'temperature'))
-         and is_number(state_attr('weather.home', 'humidity'))
-         and -127.9 <= state_attr('weather.home', 'temperature') | float <= 127.9
-         and 1 <= state_attr('weather.home', 'humidity') | float <= 99 }}
-actions:
-  - action: switchbot_enhanced.meter_pro_set_weather
-    data:
-      device_id: YOUR_DEVICE_ID
-      temperature: "{{ state_attr('weather.home', 'temperature') | float }}"
-      humidity: "{{ state_attr('weather.home', 'humidity') | round(0) }}"
-      icon: >-
-        {% set icons = {
-          'sunny': 'sunny', 'clear-night': 'none',
-          'partlycloudy': 'partly_cloudy', 'cloudy': 'cloudy',
-          'fog': 'cloudy', 'rainy': 'rainy', 'pouring': 'pouring',
-          'lightning-rainy': 'pouring', 'snowy': 'snowy',
-          'snowy-rainy': 'snowy', 'hail': 'rainy'
-        } %}
-        {{ icons.get(states('weather.home'), 'none') }}
-mode: single
-```
-
-The display receives the weather values; the physical sensor continues to measure its own indoor conditions. This is a local weather feed, not a forecast fetched independently by the device. Updating too frequently may reduce battery life.
-
-### Restore the normal display
-
-Disable your weather automation before restoring the display or uninstalling the integration. For a Meter Pro CO₂ configured as above, send the following actions (for example as a script):
-
-```yaml
-- action: switchbot_enhanced.meter_pro_set_weather
-  data:
-    device_id: YOUR_DEVICE_ID
-    icon: none
-- action: switchbot_enhanced.meter_pro_set_display_source
-  data:
-    device_id: YOUR_DEVICE_ID
-    slot: 2
-    source: sensor
-    outdoor_icon: false
-```
-
-If you changed slot 1 as well, restore it separately to its original source. Confirm the result on the device before removing the integration. Uninstalling alone does not necessarily undo persistent display settings. Stored weather values may remain internally; changing the display source hides them.
+Compare the timestamps, order and measurements with the SwitchBot app for the same period. Then run `switchbot_enhanced.meter_pro_import_history` with the same device, offset, limit and the preview's token. It queues complete past hours as separate external Recorder statistics for temperature, humidity and CO₂. A repeated import updates the same hourly rows. Physical verification of the device's history timestamps and page order is still pending.
 
 </details>
 
 <details>
-<summary>Entity and action reference, Outdoor Meter pairing and ESPHome</summary>
+<summary>Entity and action reference</summary>
 
-## Available entities
-
-| Platform | Meter Pro and Meter Pro CO₂ | Additional CO₂ model features |
+| | Both models | Meter Pro CO₂ extras |
 | --- | --- | --- |
-| Sensors | Temperature, humidity, battery, signal strength, firmware | CO₂, USB-C power status |
-| Selects | Time format, date format, temperature update interval, slot 2 display source | Buzzer volume, CO₂ update interval, weather condition |
-| Numbers | Comfort temperature/humidity thresholds, calibration offsets | Display time offset, CO₂ thresholds, weather temperature/humidity |
-| Switches | Battery indicator, IN/OUT indicator | Alarm buzzer |
-| Buttons | Sync date/time, refresh measurements | Force CO₂ measurement, silence alarm, calibrate CO₂ |
+| Readings | Temperature, humidity, battery, firmware, Bluetooth signal, alarm status | CO₂, USB-C power, CO₂ reporting threshold |
+| Settings | Display source, date and time formats, temperature and humidity interval, clock, top-button function, IN/OUT, battery icon, comfort limits and calibration offsets | USB and battery CO₂ intervals, air-quality thresholds, buzzer volume, weather |
+| Buttons | Sync date and time, refresh temperature and humidity | Refresh CO₂, stop active alarm, play alarm sound, calibrate CO₂ |
 
-Availability depends on the device model, firmware and enabled entities. CO₂ calibration changes sensor calibration; only use it under the manufacturer's recommended conditions.
-
-## Actions reference
-
-All actions use a device ID belonging to the enhanced integration.
-
-| Action | Purpose | Important parameters |
-| --- | --- | --- |
-| `switchbot_enhanced.meter_pro_set_weather` | Send weather data | `icon`, `temperature` (-127.9–127.9 °C), `humidity` (1–99%) |
-| `switchbot_enhanced.meter_pro_set_display_source` | Select the LCD data source | `slot` (1 or 2), `source` (`none`, `sensor`, `local_weather`, `outdoor_meter`), optional `outdoor_icon`, `mac_address` |
-| `switchbot_enhanced.meter_pro_set_external_sensor_mac` | Pair an external sensor | `mac_address`, optional `slot`, `switch_display` |
-| `switchbot_enhanced.meter_pro_send_raw_command` | Protocol debugging | `command` (hex); returns the raw response |
-
-Raw commands are intended for developers who understand the protocol; arbitrary values can change device settings.
-
-## Optional: external Outdoor Meter / ESPHome beacon
-
-An external SwitchBot Outdoor Meter broadcasts its own readings directly to the Meter Pro when the two devices are within Bluetooth range. Home Assistant sets the pairing but does not relay those readings. You can turn off Home Assistant weather uploads if you only use the paired Outdoor Meter.
-
-In **Developer Tools → Actions**, search for **Meter Pro: Set External Sensor MAC** (`switchbot_enhanced.meter_pro_set_external_sensor_mac`). Select your display meter as the device, enter the Outdoor Meter's Bluetooth MAC address and choose slot 2 for the lower display. The optional IN/OUT field adjusts the icons on both slots.
-
-Use the [ESPHome example](examples/esphome_switchbot_outdoor_meter.yaml) to broadcast Home Assistant temperature and humidity entities. Then pair the BLE MAC address:
-
-```yaml
-action: switchbot_enhanced.meter_pro_set_external_sensor_mac
-data:
-  device_id: YOUR_DEVICE_ID
-  mac_address: "AA:BB:CC:DD:EE:FF"
-  slot: 1
-  switch_display: true
-```
-
-Use the zero MAC address to clear that pairing, and restore the appropriate display slot to its original source. The IN/OUT indicator alone is not a reliable way to switch the data source on the CO₂ model.
+Use **Developer Tools → Actions** for temperature, humidity and CO₂ alarm limits, direct weather updates, display sources and outdoor sensor pairing. These actions target the enhanced device entry. For **Play alarm sound**, the integration briefly toggles sound and verifies restoration of the previous mode and volume. The confirmation tone depends on firmware. [SwitchBot Bluetooth protocol](https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md)
 
 </details>
 
 ## Troubleshooting
 
-After setup, settings that require an active Bluetooth connection may show **Unknown** until the first read completes. Buttons also have no state until first pressed. After an integration update, refresh the Home Assistant app or browser if the options form shows internal field names.
-
-
 | Problem | What to check |
 | --- | --- |
-| Setup fails with a missing PySwitchbot symbol | Ensure version 2.0.1 or later is installed, remove stale custom integration files if needed, and fully restart Home Assistant. |
-| Device is not discovered | Check Bluetooth range, adapter availability and active proxy connections. |
-| Weather icon appears but values do not | Set a CO₂ display slot to `local_weather`; the IN/OUT switch alone is not sufficient. |
-| Values stop updating | Check the automation traces, weather attributes and Bluetooth reachability. |
-| Duplicate entities or connection failures | Keep only the desired configuration entry for the same meter if necessary. |
+| Device is missing during setup | Check Bluetooth range and active connections on the proxy. |
+| Weather icon appears with no outdoor readings | Choose **Local weather** under **Display source (slot 2)**. |
+| Settings briefly show **Unknown** | Give the meter time for the first Bluetooth read. Buttons have no state until first pressed. |
+| Options show internal field names after an update | Reload the Home Assistant app or browser. |
+| Duplicate entities or failed connections | Check whether the same meter is configured in both integrations. |
 
-Report reproducible issues with the Home Assistant version, integration version, device model, firmware, Bluetooth connection type and relevant redacted logs via [GitHub Issues](https://github.com/robinerhardt/ha-switchbot-enhanced/issues).
-
-<details>
-<summary>Compatibility background for version 2.0.1</summary>
-
-Earlier versions installed a modified PySwitchbot package under the same name as the official integration's dependency. This could prevent startup with an error such as:
-
-```text
-ImportError: cannot import name 'MeterProWeatherIcon' from 'switchbot'
-```
-
-This fork bundles the pinned modified library under a private namespace instead of installing it as the global `switchbot` package. The official integration can retain its own dependency. The existing `switchbot_enhanced` domain and action names remain unchanged.
-
-Direct weather values and display-source control originate from RReverser's fork; they are retained rather than newly invented in this release.
-
-</details>
+When opening an issue, include the integration version, model, firmware, Bluetooth connection type and relevant redacted logs. [GitHub Issues](https://github.com/robinerhardt/ha-switchbot-enhanced/issues)
 
 ## Acknowledgments
 
