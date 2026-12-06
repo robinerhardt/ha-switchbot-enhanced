@@ -171,13 +171,18 @@ class WeatherSynchronizer:
                 del hidden[index]
                 await self.coordinator.save_slots()
 
-async def _async_sync_clock(device: Any, now: datetime) -> None:
+async def _async_sync_clock(device: Any) -> None:
     """Correct device clock only when it is materially out of sync."""
+    started = int(dt_util.utcnow().timestamp())
     current = await device.get_datetime_epoch()
+    now = dt_util.utcnow()
     timestamp = int(now.timestamp())
     offset_minutes = int((dt_util.as_local(now).utcoffset() or timedelta()).total_seconds() // 60)
     offset_hours, minute_remainder = divmod(offset_minutes, 60)
-    if abs(timestamp - current["timestamp"]) < 60 and current["utc_offset_hours"] == offset_hours:
+    # The device may have sampled its clock anywhere within the BLE read.
+    device_time = current["timestamp"]
+    minimum_drift = max(started - device_time, device_time - timestamp, 0)
+    if minimum_drift < 60 and current["utc_offset_hours"] == offset_hours:
         return
     await device.set_datetime(timestamp, offset_hours, minute_remainder)
 
@@ -205,7 +210,7 @@ def async_setup_clock_sync(hass, coordinator):
                 return
             device._device = ble
             try:
-                await _async_sync_clock(device, dt_util.utcnow())
+                await _async_sync_clock(device)
             except Exception:
                 _LOGGER.warning("Clock sync failed for %s", coordinator.device_name, exc_info=True)
 

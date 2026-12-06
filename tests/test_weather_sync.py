@@ -186,8 +186,10 @@ async def test_clock_corrects_zone_without_drift(mock_meter_pro_co2_device):
     now = dt = datetime.now(timezone.utc)
     device = mock_meter_pro_co2_device
     device.get_datetime_epoch.return_value = {"timestamp": int(now.timestamp()), "utc_offset_hours": -9}
-    with patch("custom_components.switchbot_enhanced.weather_sync.dt_util.as_local", return_value=dt):
-        await _async_sync_clock(device, now)
+    with patch("custom_components.switchbot_enhanced.weather_sync.dt_util.as_local", return_value=dt), patch(
+        "custom_components.switchbot_enhanced.weather_sync.dt_util.utcnow", return_value=now
+    ):
+        await _async_sync_clock(device)
     device.set_datetime.assert_awaited_once_with(int(now.timestamp()), 0, 0)
 
 
@@ -269,3 +271,24 @@ async def test_clock_timer_without_weather(request, fixture):
         await tick(None)
         sync.assert_awaited_once()
     hass.states.get.assert_not_called()
+
+
+@pytest.mark.parametrize(("offset", "delay", "correct"), [
+    (-59, 0, False), (59, 0, False), (-60, 0, True), (60, 0, True),
+    (70, 70, False), (-60, 10, True),
+])
+async def test_clock_ignores_transport_delay(mock_meter_pro_co2_device, offset, delay, correct):
+    device = mock_meter_pro_co2_device
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    end = start + timedelta(seconds=delay)
+    device.get_datetime_epoch.return_value = {
+        "timestamp": int(start.timestamp()) + offset, "utc_offset_hours": 0,
+    }
+    with patch("custom_components.switchbot_enhanced.weather_sync.dt_util.utcnow", side_effect=[start, end]), patch(
+        "custom_components.switchbot_enhanced.weather_sync.dt_util.as_local", return_value=end
+    ):
+        await _async_sync_clock(device)
+    if correct:
+        device.set_datetime.assert_awaited_once_with(int(end.timestamp()), 0, 0)
+    else:
+        device.set_datetime.assert_not_awaited()
