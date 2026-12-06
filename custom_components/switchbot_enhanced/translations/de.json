@@ -100,7 +100,7 @@
         "name": "Temperatur und Luftfeuchte aktualisieren"
       },
       "silence_alarm": {
-        "name": "Alarm stummschalten"
+        "name": "Aktiven Alarm stoppen"
       },
       "calibrate_co2": {
         "name": "CO₂-Sensor kalibrieren"

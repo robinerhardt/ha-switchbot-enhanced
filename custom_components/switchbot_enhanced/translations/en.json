@@ -100,7 +100,7 @@
         "name": "Refresh temperature and humidity readings"
       },
       "silence_alarm": {
-        "name": "Silence alarm"
+        "name": "Stop active alarm"
       },
       "calibrate_co2": {
         "name": "Calibrate CO2 sensor"
