@@ -114,3 +114,27 @@ async def test_device_clock_accepts_tokyo_and_rejects_unknown_zone():
     assert invalid["errors"] == {"clock_time_zone": "invalid_clock_time_zone"}
     valid = await flow.async_step_init({"clock_time_zone": " Asia/Tokyo "})
     assert valid["data"]["clock_time_zone"] == "Asia/Tokyo"
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+async def test_co2_options_have_labels_and_descriptions_in_home_assistant(tmp_path, language):
+    from pathlib import Path
+    from shutil import copytree
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.translation import async_get_translations
+    from homeassistant.loader import async_setup
+
+    source = Path(__file__).resolve().parents[1] / "custom_components" / "switchbot_enhanced"
+    package = tmp_path / "custom_components" / "switchbot_enhanced"
+    copytree(source, package, ignore=lambda _, names: set(names) - {"manifest.json", "translations", "en.json", "de.json"})
+    hass = HomeAssistant(str(tmp_path))
+    async_setup(hass)
+    try:
+        labels = await async_get_translations(hass, language, "options", ["switchbot_enhanced"])
+        form = await _options_flow(SupportedModels.METER_PRO_CO2).async_step_init()
+        prefix = "component.switchbot_enhanced.options.step.init"
+        for field in form["data_schema"].schema:
+            assert labels[f"{prefix}.data.{field.schema}"]
+            assert labels[f"{prefix}.data_description.{field.schema}"]
+    finally:
+        await hass.async_stop()

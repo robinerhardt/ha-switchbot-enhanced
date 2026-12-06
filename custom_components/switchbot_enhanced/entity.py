@@ -172,9 +172,6 @@ class SwitchbotConnectionPolledEntity(SwitchbotEntity):
             _LOGGER.debug("No connectable path to %s, skipping update", self._address)
             return
         try:
-            if self.coordinator.device.parsed_data.get("firmware") is None:
-                with contextlib.suppress(Exception):
-                    await self._device.get_basic_info()
             await self._async_read_value()
         except (SwitchbotOperationError, BleakError):
             _LOGGER.debug(

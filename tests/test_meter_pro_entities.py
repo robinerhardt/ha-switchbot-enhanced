@@ -834,3 +834,19 @@ def test_display_controls_restore_visibility_without_overwriting_user_hiding():
         control.registry_entry.hidden_by = RegistryEntryHider.USER
         sync_config_control_visibility(control, True)
         registry.return_value.async_update_entity.assert_not_called()
+
+
+async def test_settings_read_does_not_wait_for_unknown_firmware(mock_meter_pro_coordinator):
+    from custom_components.switchbot_enhanced.number import SwitchBotMeterProComfortColdNumber
+
+    coord = mock_meter_pro_coordinator
+    coord.device.parsed_data = {}
+    entity = SwitchBotMeterProComfortColdNumber(coord)
+    entity.hass = MagicMock()
+    with patch("custom_components.switchbot_enhanced.entity.bluetooth.async_ble_device_from_address",
+               return_value=coord.ble_device):
+        await entity.async_update()
+
+    coord.device.get_basic_info.assert_not_called()
+    coord.device.get_comfortlevel.assert_awaited_once()
+    assert entity.native_value == 20.0

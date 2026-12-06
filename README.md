@@ -272,6 +272,9 @@ Use the zero MAC address to clear that pairing, and restore the appropriate disp
 
 ## Troubleshooting
 
+After setup, settings that require an active Bluetooth connection may show **Unknown** until the first read completes. Buttons also have no state until first pressed. After an integration update, refresh the Home Assistant app or browser if the options form shows internal field names.
+
+
 | Problem | What to check |
 | --- | --- |
 | Setup fails with a missing PySwitchbot symbol | Ensure version 2.0.1 or later is installed, remove stale custom integration files if needed, and fully restart Home Assistant. |
