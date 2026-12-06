@@ -144,7 +144,7 @@ def test_weather_timer_uses_configured_interval_and_is_opt_in(
     }
     with patch(
         "custom_components.switchbot_enhanced.weather_sync.async_track_time_interval"
-    ) as track:
+    ) as track, patch("custom_components.switchbot_enhanced.weather_sync.async_at_started") as started:
         assert async_setup_weather_sync(hass, coordinator) is None
         track.assert_not_called()
 
@@ -153,7 +153,11 @@ def test_weather_timer_uses_configured_interval_and_is_opt_in(
             {"weather_sync_enabled": True, "weather_update_interval": 15}
         )
         track.return_value = unsubscribe
-        assert async_setup_weather_sync(hass, coordinator) is unsubscribe
+        cleanup = async_setup_weather_sync(hass, coordinator)
+        started.assert_called_once()
+        cleanup()
+        started.return_value.assert_called_once()
+        unsubscribe.assert_called_once()
 
     assert track.call_args.args[2] == timedelta(minutes=15)
 
@@ -292,3 +296,26 @@ async def test_clock_ignores_transport_delay(mock_meter_pro_co2_device, offset, 
         device.set_datetime.assert_awaited_once_with(int(end.timestamp()), 0, 0)
     else:
         device.set_datetime.assert_not_awaited()
+
+
+async def test_display_opt_in_selects_lower_slot_only_once(mock_meter_pro_co2_coordinator):
+    from custom_components.switchbot_enhanced.const import CONF_WEATHER_SHOW_ON_DISPLAY
+
+    coordinator = mock_meter_pro_co2_coordinator
+    coordinator.config_entry.options = {
+        CONF_WEATHER_ENTITY: "weather.home", CONF_WEATHER_SHOW_ON_DISPLAY: True,
+    }
+    now = datetime.now(timezone.utc)
+    hass = MagicMock(state=CoreState.running)
+    hass.states.get.return_value = SimpleNamespace(state="sunny", last_updated=now, attributes={})
+    coordinator.device.get_device_settings.return_value = {
+        "display_slots": [{"source": MeterProDisplaySource.SENSOR}] * 2
+    }
+    sync = WeatherSynchronizer(hass, coordinator)
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address"):
+        await sync.async_update(now)
+        await sync.async_update(now)
+    coordinator.device.set_display_source.assert_awaited_once_with(
+        slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
+    )
+    assert coordinator.device.set_weather.await_count == 2

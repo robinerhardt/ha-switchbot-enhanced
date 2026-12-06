@@ -36,11 +36,39 @@
           "30m": "30 minutes",
           "5m": "5 minutes"
         }
+      },
+      "display_source": {
+        "name": "Datenquelle der unteren Anzeige",
+        "state": {
+          "sensor": "Eigene Messwerte",
+          "local_weather": "Wetter aus Home Assistant",
+          "outdoor_meter": "Gekoppelter Außensensor",
+          "none": "Ausblenden"
+        }
       }
     },
     "switch": {
       "display_data_source": {
         "name": "OUT-Symbol anzeigen"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "weather_sync_enabled": "Wetter automatisch übertragen",
+          "weather_entity": "Wetter-Entität",
+          "weather_show_on_display": "Wetter unten am Gerät anzeigen",
+          "weather_update_interval": "Wetterintervall (Minuten)",
+          "weather_stale_after": "Wetter ausblenden nach (Minuten)",
+          "weather_restore_source": "Wetteranzeige bei neuen Daten wiederherstellen"
+        },
+        "data_description": {
+          "weather_sync_enabled": "Überträgt Werte direkt nach dem Speichern und danach regelmäßig. Wähle zusätzlich die gewünschte Anzeigequelle.",
+          "weather_show_on_display": "Schaltet die untere Anzeige nach der ersten erfolgreichen Übertragung beim Einrichten auf Wetter um. Die bisherige Quelle wird dabei ersetzt.",
+          "weather_restore_source": "Nach einer Ausblendung wegen veralteter Daten darf das Gerät bei frischen Daten wieder Wetter anzeigen."
+        }
       }
     }
   }

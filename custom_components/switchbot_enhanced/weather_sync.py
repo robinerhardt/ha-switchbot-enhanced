@@ -13,11 +13,13 @@ from homeassistant.components import bluetooth
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_WEATHER_ENTITY,
+    CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
     clock_options,
@@ -76,13 +78,14 @@ def weather_values(
 
 
 class WeatherSynchronizer:
-    """Run optional weather and clock updates without overlapping timer calls."""
+    """Run optional weather updates without overlapping timer calls."""
 
     def __init__(self, hass: HomeAssistant, coordinator: SwitchbotDataUpdateCoordinator):
         self.hass = hass
         self.coordinator = coordinator
         self.options = coordinator.config_entry.options
         self._running = False
+        self._select_display = self.options.get(CONF_WEATHER_SHOW_ON_DISPLAY, False)
         reference = getattr(coordinator, "weather_reference", None)
         source = self.options.get(CONF_WEATHER_ENTITY)
         self.last_good = (
@@ -132,6 +135,8 @@ class WeatherSynchronizer:
                 elif values:
                     await device.set_weather(**values)
                     await self._async_restore_weather_slots(device)
+                    if self._select_display:
+                        await self._async_select_weather_display(device)
 
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
             _LOGGER.warning(
@@ -139,6 +144,19 @@ class WeatherSynchronizer:
             )
         finally:
             self._running = False
+
+    async def _async_select_weather_display(self, device: Any) -> None:
+        """Apply the explicit display selection after weather was delivered."""
+        slots = (await device.get_device_settings()).get("display_slots", [])
+        if len(slots) < 2:
+            _LOGGER.warning("Cannot read the lower display source for %s", self.coordinator.device_name)
+            return
+        if slots[1]["source"] is not MeterProDisplaySource.LOCAL_WEATHER:
+            await device.set_display_source(
+                slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
+            )
+        await self.coordinator.forget_slot(2)
+        self._select_display = False
 
     async def _async_hide_weather_slots(self, device: Any) -> None:
         """Hide stale weather by changing only slots currently using local weather."""
@@ -235,8 +253,17 @@ def async_setup_weather_sync(
         return None
 
     synchronizer = WeatherSynchronizer(hass, coordinator)
-    return async_track_time_interval(
-        hass,
-        synchronizer.async_update,
-        timedelta(minutes=interval),
-    )
+    @callback
+    def start(_hass: HomeAssistant) -> None:
+        coordinator.config_entry.async_create_background_task(
+            hass, synchronizer.async_update(dt_util.utcnow()), "switchbot initial weather sync"
+        )
+
+    cancel_start = async_at_started(hass, start)
+    cancel_timer = async_track_time_interval(hass, synchronizer.async_update, timedelta(minutes=interval))
+
+    def unsubscribe() -> None:
+        cancel_start()
+        cancel_timer()
+
+    return unsubscribe

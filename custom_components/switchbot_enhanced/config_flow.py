@@ -41,6 +41,7 @@ from .const import (
     CONF_KEY_ID,
     CONF_RETRY_COUNT,
     CONF_WEATHER_ENTITY,
+    CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
     CONF_WEATHER_SYNC_CLOCK,
@@ -515,6 +516,10 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
                         if saved.get(CONF_WEATHER_ENTITY)
                         else probatio.Optional(CONF_WEATHER_ENTITY)
                     ): EntitySelector(EntitySelectorConfig(domain="weather")),
+                    probatio.Optional(
+                        CONF_WEATHER_SHOW_ON_DISPLAY,
+                        default=saved.get(CONF_WEATHER_SHOW_ON_DISPLAY, False),
+                    ): bool,
                     probatio.Optional(
                         CONF_WEATHER_UPDATE_INTERVAL,
                         default=saved.get(

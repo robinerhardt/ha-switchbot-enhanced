@@ -286,17 +286,19 @@
           "weather_stale_after": "Hide display weather after (minutes)",
           "weather_sync_clock": "Automatically synchronize device clock",
           "clock_sync_interval": "Clock check interval (minutes)",
-          "weather_restore_source": "Restore the previous display source after weather returns"
+          "weather_restore_source": "Restore the previous display source after weather returns",
+          "weather_show_on_display": "Show weather on the lower display"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
-          "weather_sync_enabled": "Off by default. Available only for Meter Pro CO2 because the bundled weather commands do not support the regular Meter Pro.",
-          "weather_entity": "Home Assistant weather entity used for local display updates.",
+          "weather_sync_enabled": "Send weather readings when the integration starts and then on the configured schedule. Choose a lower display source separately or enable the display option below.",
+          "weather_entity": "Use the current conditions from this Home Assistant weather entity.",
           "weather_update_interval": "Minutes between updates. Default: 60.",
           "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
           "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
-          "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually."
+          "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually.",
+          "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself."
         }
       }
     }
