@@ -216,6 +216,42 @@ async def async_meter_pro_send_raw_command(call: ServiceCall) -> ServiceResponse
     return {"response": result.hex() if result is not None else None}
 
 
+@contextlib.asynccontextmanager
+async def _connected_meter(call, model):
+    entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
+    coordinator = entry.runtime_data
+    if not isinstance(coordinator.device, model):
+        raise ServiceValidationError("This setting is unavailable on this model")
+    async with coordinator.display_lock:
+        ble = bluetooth.async_ble_device_from_address(
+            call.hass, coordinator.ble_device.address, connectable=True
+        )
+        if not ble or coordinator.unloading:
+            raise ServiceValidationError("Device is unavailable")
+        coordinator.device._device = ble
+        yield coordinator.device
+
+
+async def async_set_usb_interval(call: ServiceCall) -> None:
+    """Change the USB-powered interval and verify the resulting setting."""
+    seconds = call.data["seconds"]
+    async with _connected_meter(call, switchbot.SwitchbotMeterProCO2) as device:
+        await device.set_co2_update_interval_plugged(seconds)
+        if await device.get_co2_update_interval_plugged() != seconds:
+            raise ServiceValidationError("Meter did not confirm the USB interval")
+
+
+async def async_set_climate_alarm(call: ServiceCall) -> None:
+    """Preserve the other channel under the same device lock."""
+    async with _connected_meter(call, switchbot.SwitchbotMeterPro) as device:
+        try:
+            await device.set_climate_alarm(
+                call.data["channel"], call.data["mode"], call.data["low"], call.data["high"]
+            )
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
+
+
 async def async_set_co2_alarm(call: ServiceCall) -> None:
     """Set both alarm boundaries and the mode in one transaction."""
     low = call.data["low_ppm"]
@@ -271,6 +307,19 @@ async def async_read_history(call: ServiceCall) -> ServiceResponse:
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Set up the services for the SwitchBot integration."""
+    hass.services.async_register(
+        DOMAIN, "meter_pro_set_usb_interval", async_set_usb_interval,
+        schema=vol.Schema({vol.Required(ATTR_DEVICE_ID): cv.string,
+                           vol.Required("seconds"): vol.All(int, vol.Range(min=1, max=65535))}),
+    )
+    hass.services.async_register(
+        DOMAIN, "meter_pro_set_climate_alarm", async_set_climate_alarm,
+        schema=vol.Schema({vol.Required(ATTR_DEVICE_ID): cv.string,
+                           vol.Required("channel"): vol.In(["temperature", "humidity"]),
+                           vol.Required("mode"): vol.In(["off", "inside", "outside"]),
+                           vol.Required("low"): vol.Coerce(float),
+                           vol.Required("high"): vol.Coerce(float)}),
+    )
     boundary = vol.All(int, vol.Range(min=400, max=2000))
     hass.services.async_register(
         DOMAIN, "meter_pro_set_co2_alarm", async_set_co2_alarm,

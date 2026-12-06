@@ -533,6 +533,38 @@ class SwitchbotMeterPro(SwitchbotDevice):
         result = await self._send_command(payload)
         self._validate_result("set_comfortlevel", result)
 
+    async def set_climate_alarm(
+        self, channel: str, mode: str, low: float, high: float
+    ) -> None:
+        """Update one channel of the documented five-byte climate alarm profile."""
+        modes = {"off": 0, "outside": 3, "inside": 4}
+        if mode not in modes or low >= high:
+            raise ValueError("Invalid alarm mode or limits")
+        if channel == "temperature":
+            if not -20 <= low < high <= 80 or any(v * 10 != round(v * 10) for v in (low, high)):
+                raise ValueError("Use Celsius limits in tenths between -20 and 80")
+        elif channel == "humidity":
+            if not 0 <= low < high <= 99 or any(v != int(v) for v in (low, high)):
+                raise ValueError("Use whole percent limits between 0 and 99")
+        else:
+            raise ValueError("Unknown alarm channel")
+
+        result = await self._send_command(f"{QUERY_HEADER}020100")
+        result = self._validate_result("get_climate_alarm", result, min_length=8)
+        profile = bytearray(result[1:7])
+        if profile[0] & 0x80:
+            raise ValueError("Unexpected alarm profile")
+        if channel == "temperature":
+            low_decimal, low_integer = _encode_weather_temperature(low)
+            high_decimal, high_integer = _encode_weather_temperature(high)
+            profile[0] = (profile[0] & ~7) | modes[mode]
+            profile[1], profile[3], profile[4] = high_integer, high_decimal << 4 | low_decimal, low_integer
+        else:
+            profile[0] = (profile[0] & ~0x70) | (modes[mode] << 4)
+            profile[2], profile[5] = int(high), int(low)
+        reply = await self._send_command(f"{SETTINGS_HEADER}0201{profile.hex()}")
+        self._validate_result("set_climate_alarm", reply)
+
     async def get_alert_sound(self) -> dict[str, Any]:
         """Get the current alarm sound and volume configuration."""
         result = await self._send_command(COMMAND_GET_ALERT_SOUND)

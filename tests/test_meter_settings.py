@@ -1,0 +1,67 @@
+"""Exercise documented meter packets at the simulated BLE transport boundary."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, call, patch
+
+import pytest
+from homeassistant.exceptions import ServiceValidationError
+
+from custom_components.switchbot_enhanced import services
+from custom_components.switchbot_enhanced._vendor.switchbot import SwitchbotMeterPro
+
+
+@pytest.mark.parametrize(("channel", "low", "high", "expected"), [
+    ("temperature", -2.5, 23.1, "570f68020134974615021e"),
+    ("humidity", 20, 80, "570f680201439a50508214"),
+])
+async def test_alarm_preserves_other_channel(channel, low, high, expected):
+    meter = object.__new__(SwitchbotMeterPro)
+    meter._send_command = AsyncMock(side_effect=[bytes.fromhex("01339a4650821e00"), b"\x01"])
+    await meter.set_climate_alarm(channel, "inside", low, high)
+    assert meter._send_command.await_args_list == [call("570f69020100"), call(expected)]
+
+
+@pytest.mark.parametrize(("channel", "low", "high"), [
+    ("temperature", -21, 20), ("temperature", 0.25, 21), ("humidity", 20, 100),
+    ("humidity", 20.5, 50), ("temperature", 25, 20),
+])
+async def test_invalid_alarm_never_connects(channel, low, high):
+    meter = object.__new__(SwitchbotMeterPro)
+    meter._send_command = AsyncMock()
+    with pytest.raises(ValueError):
+        await meter.set_climate_alarm(channel, "outside", low, high)
+    meter._send_command.assert_not_awaited()
+
+
+@pytest.mark.parametrize("actual", [60, 300])
+async def test_usb_interval_requires_readback(mock_meter_pro_co2_coordinator, actual):
+    coord = mock_meter_pro_co2_coordinator
+    coord.device.get_co2_update_interval_plugged.return_value = actual
+    request = MagicMock(data={"device_id": "meter", "seconds": 60})
+    with patch.object(services, "_async_get_switchbot_entry_for_device_id",
+                      return_value=SimpleNamespace(runtime_data=coord)), patch.object(
+        services.bluetooth, "async_ble_device_from_address"
+    ):
+        if actual == 60:
+            await services.async_set_usb_interval(request)
+        else:
+            with pytest.raises(ServiceValidationError):
+                await services.async_set_usb_interval(request)
+    coord.device.set_co2_update_interval_plugged.assert_awaited_once_with(60)
+
+
+async def test_services_on_isolated_home_assistant(tmp_path):
+    from homeassistant.core import HomeAssistant
+    from custom_components.switchbot_enhanced.const import DOMAIN
+
+    hass = HomeAssistant(str(tmp_path))
+    try:
+        services.async_setup_services(hass)
+        registered = hass.services.async_services()[DOMAIN]
+        assert registered["meter_pro_set_usb_interval"].schema(
+            {"device_id": "test", "seconds": 65535}
+        )["seconds"] == 65535
+        with pytest.raises(services.vol.Invalid):
+            registered["meter_pro_set_usb_interval"].schema({"device_id": "test", "seconds": 0})
+    finally:
+        await hass.async_stop()
