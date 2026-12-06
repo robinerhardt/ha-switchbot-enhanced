@@ -14,7 +14,13 @@ to pull upstream work in.
 | Upstream | State |
 | --- | --- |
 | `homeassistant/core` `switchbot/` component | Reviewed through `12f6a28` (2026-11-05). Ported: `None`-returning config entry methods, dropped `_set_confirm_only`. Already aligned: `connectivity`, `categories`, deferred-first-read polling, non-blocking migration, `ConfigType` import source, typed config entries. |
-| `sblibs/pySwitchbot` (via our fork branch) | Fork branch includes everything through upstream `3.1.0` (`6d4feac`); zero upstream commits outstanding. The vendored copy is pinned to `RReverser/pySwitchbot` commit `c1b07311efd344ed9c4f49e44b82195084af6c9f`. Upstream has **not** merged weather/threshold/calibration/external-MAC support, so the fork branch is still required. |
+| `sblibs/pySwitchbot` (via our fork branch) | The private copy derives from `RReverser/pySwitchbot` commit `c1b07311efd344ed9c4f49e44b82195084af6c9f`. Its last recorded upstream sync was 3.1.0. Public releases have since added overlapping features (see below). |
+
+## Upstream comparison, 2026-12-06
+
+Home Assistant Core 2026.12.0 pins PySwitchbot 3.8.4. The public library's 3.15.1 release provides weather on the Meter Pro base class, comfort limits, temperature/humidity alarms, display settings, calibration, CO₂ USB intervals and air-quality thresholds. The enhanced integration imports a different private copy, so installing a newer public package does not change the models or methods exposed here. The public CO₂ air-quality thresholds control display color; the separate CO₂ reporting threshold and device history have no corresponding public methods in 3.15.1. [Core manifest](https://github.com/home-assistant/core/blob/2026.12.0/homeassistant/components/switchbot/manifest.json) · [Released library implementation](https://github.com/sblibs/pySwitchbot/blob/3.15.1/switchbot/devices/meter_pro.py)
+
+For a library migration, compare individual methods and device behavior before switching imports. Preserve existing entity identifiers and the CO₂-only weather guard while this fork uses the current private implementation. Check the existing [integration weather PR](https://github.com/mathismueller/ha-switchbot/pull/3) before proposing overlapping work.
 
 ## Intentional divergences (do not "port back")
 
