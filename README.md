@@ -120,7 +120,7 @@ Requires Home Assistant 2026.11.0 or newer (see `hacs.json`).
 
 1. Open Home Assistant → **Settings** → **Marketplace**.
 2. Click the menu → **Custom repositories**.
-3. Add this repository URL (`https://github.com/mathismueller/ha-switchbot`), category: **Integration**.
+3. Add this repository URL (`https://github.com/robinerhardt/ha-switchbot-enhanced`), category: **Integration**.
 4. Click **Install**, then restart Home Assistant when prompted.
    First installs with a config flow load right away; updates/removals need a restart.
 
@@ -183,3 +183,7 @@ This project builds directly upon the foundational work of the Home Assistant an
 ## 📄 License
 
 This project is licensed under the **Apache License 2.0** — in continuity with Home Assistant Core. See the [LICENSE](LICENSE) file for complete details.
+
+## Dependency isolation (2.0.1)
+
+The Meter Pro BLE library is bundled under a private namespace, so this integration does not install or replace the official PySwitchbot package. See [fork maintenance](docs/FORK.md) for the pinned upstream revision.

@@ -7,8 +7,8 @@ package) is intentionally left untouched.
 
 from enum import StrEnum
 
-import switchbot
-from switchbot import SwitchbotModel
+from custom_components.switchbot_enhanced._vendor import switchbot
+from custom_components.switchbot_enhanced._vendor.switchbot import SwitchbotModel
 
 DOMAIN = "switchbot_enhanced"
 MANUFACTURER = "switchbot"

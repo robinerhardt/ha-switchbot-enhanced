@@ -3,8 +3,7 @@
 import logging
 from typing import Any, override
 
-import switchbot
-
+from custom_components.switchbot_enhanced._vendor import switchbot
 from homeassistant.components.switch import (
     SwitchDeviceClass,
     SwitchEntity,

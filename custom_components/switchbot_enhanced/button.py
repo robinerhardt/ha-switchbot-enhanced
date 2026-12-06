@@ -4,8 +4,7 @@ import contextlib
 import logging
 from typing import override
 
-import switchbot
-
+from custom_components.switchbot_enhanced._vendor import switchbot
 from homeassistant.components import bluetooth
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory

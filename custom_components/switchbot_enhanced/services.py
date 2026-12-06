@@ -6,8 +6,7 @@ try:
 except ImportError:
     import voluptuous as vol
 
-import switchbot
-
+from custom_components.switchbot_enhanced._vendor import switchbot
 from homeassistant.components import bluetooth
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import (

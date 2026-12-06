@@ -7,8 +7,8 @@ import contextlib
 import logging
 from typing import TYPE_CHECKING, override
 
-import switchbot
-from switchbot import SwitchbotModel
+from custom_components.switchbot_enhanced._vendor import switchbot
+from custom_components.switchbot_enhanced._vendor.switchbot import SwitchbotModel
 
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth.active_update_coordinator import (

@@ -3,8 +3,7 @@
 import logging
 from typing import Any
 
-import switchbot
-
+from custom_components.switchbot_enhanced._vendor import switchbot
 from homeassistant.components import bluetooth
 try:
     from homeassistant.components.bluetooth import BluetoothReachabilityIntent

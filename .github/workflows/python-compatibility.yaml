@@ -1,0 +1,15 @@
+name: Python compatibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home-assistant-2026-12:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test both libraries in Home Assistant 2026.12.0
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace --entrypoint python ghcr.io/home-assistant/home-assistant:2026.12.0 -c 'import importlib, pathlib, compileall; assert compileall.compile_dir("custom_components/switchbot_enhanced", quiet=1); official = importlib.import_module("switchbot"); enhanced = importlib.import_module("custom_components.switchbot_enhanced._vendor.switchbot"); assert official is not enhanced; assert official.SwitchbotDevice is not enhanced.SwitchbotDevice; assert enhanced.MeterProWeatherIcon is not None; assert enhanced.MeterProDisplaySource is not None; assert callable(enhanced.SwitchbotMeterProCO2.set_weather); assert callable(enhanced.SwitchbotMeterProCO2.set_display_source); [importlib.import_module("custom_components.switchbot_enhanced." + p.stem) for p in pathlib.Path("custom_components/switchbot_enhanced").glob("*.py") if p.stem != "__init__"]; assert importlib.import_module("switchbot") is official; print("Library isolation and platform imports passed")'

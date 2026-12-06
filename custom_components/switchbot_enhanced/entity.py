@@ -6,8 +6,8 @@ import logging
 from typing import Any, Concatenate, override
 
 from bleak.exc import BleakError
-import switchbot
-from switchbot import Switchbot, SwitchbotDevice, SwitchbotOperationError
+from custom_components.switchbot_enhanced._vendor import switchbot
+from custom_components.switchbot_enhanced._vendor.switchbot import Switchbot, SwitchbotDevice, SwitchbotOperationError
 
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth.passive_update_coordinator import (

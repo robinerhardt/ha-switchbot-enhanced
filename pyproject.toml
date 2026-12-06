@@ -8,11 +8,12 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "pySwitchbot",
+    "aiohttp>=3.9.5",
+    "bleak>=0.19.0",
+    "bleak-retry-connector>=3.4.0",
+    "cryptography>=39.0.0",
+    "pyOpenSSL>=23.0.0",
 ]
-
-[tool.uv.sources]
-pySwitchbot = { path = "../pySwitchbot", editable = true }
 
 [dependency-groups]
 dev = [
