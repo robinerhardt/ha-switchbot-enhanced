@@ -603,6 +603,38 @@ class SwitchbotMeterPro(SwitchbotDevice):
         result = await self._send_command(payload)
         self._validate_result("set_alert_sound", result)
 
+    async def play_alarm_test_tone(self) -> None:
+        """Trigger the tone observed when enabling sound, then restore the alarm profile."""
+        reply = await self._send_command(COMMAND_GET_ALERT_SOUND)
+        reply = self._validate_result("get_alert_sound", reply, min_length=3)
+        volume, mode = reply[1:3]
+        if volume not in (1, 2, 3, 4) or mode not in (0, 1, 2):
+            raise SwitchbotOperationError("Cannot safely restore the current alarm profile")
+        if (await self.get_active_alarm_status())["raw"] != 0:
+            raise SwitchbotOperationError("A device alarm is active")
+
+        async def write_profile(level: int, sound_mode: int) -> None:
+            result = await self._send_command(f"{COMMAND_ALERT_SOUND}{level:02x}{sound_mode:02x}")
+            self._validate_result("write_alarm_test_profile", result)
+
+        try:
+            if mode != 2 or volume == 1:
+                await write_profile(max(volume, 2), 2)
+            else:
+                await write_profile(volume, 1)
+            await asyncio.sleep(0.5)
+        finally:
+            try:
+                await write_profile(volume, mode)
+                reply = await self._send_command(COMMAND_GET_ALERT_SOUND)
+                reply = self._validate_result("verify_alarm_test_profile", reply, min_length=3)
+                if tuple(reply[1:3]) != (volume, mode):
+                    raise SwitchbotOperationError("The device returned a different alarm profile")
+            except SwitchbotOperationError as err:
+                raise SwitchbotOperationError(
+                    "Could not confirm alarm settings were restored; check the device"
+                ) from err
+
     async def silence_alarm(self, mute: bool = True, stop_flash: bool = True) -> None:
         """
         Silence or dismiss active alarm buzzer and/or screen flashing.

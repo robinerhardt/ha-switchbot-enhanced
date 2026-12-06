@@ -9,9 +9,11 @@ from homeassistant.components import bluetooth
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotEntity, exception_handler
 
@@ -41,6 +43,7 @@ async def async_setup_entry(
                     SwitchBotMeterProCO2ForceMeasurementButton(coordinator),
                     SwitchBotMeterProCO2CalibrateButton(coordinator),
                     SwitchBotMeterProCO2SilenceAlarmButton(coordinator),
+                    SwitchBotMeterProCO2PlayAlarmButton(coordinator),
                 ]
             )
 
@@ -200,3 +203,26 @@ class SwitchBotMeterProCO2SilenceAlarmButton(SwitchbotEntity, ButtonEntity):
                 ):
                     self._device._device = ble_device
         await self._device.silence_alarm()
+
+class SwitchBotMeterProCO2PlayAlarmButton(SwitchbotEntity, ButtonEntity):
+    """Test the sound by temporarily changing the device alarm profile."""
+
+    _device: switchbot.SwitchbotMeterProCO2
+    _attr_translation_key = "play_alarm_sound"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}_play_alarm_sound"
+
+    @exception_handler
+    async def async_press(self) -> None:
+        async with self.coordinator.display_lock:
+            ble_device = bluetooth.async_ble_device_from_address(
+                self.hass, self._address, connectable=True
+            )
+            if ble_device is None or self.coordinator.unloading:
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="device_unavailable")
+            self._device._device = ble_device
+            await self._device.play_alarm_test_tone()

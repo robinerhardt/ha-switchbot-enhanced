@@ -43,6 +43,8 @@ Both models read the four comfort limits from the meter. Changing one limit keep
 
 The optional **Active device alarm** diagnostic sensor shows the last polled alarm status on either model. For Meter Pro CO₂, the **Configure Meter Pro CO2 alarm** action accepts both limits (400–2000 ppm in 100 ppm steps) and an inside-range, outside-range or off mode.
 
+On the Meter Pro CO₂, enable the optional **Play alarm sound** button to use it in a dashboard or call it from an automation with **Button: Press**. It briefly toggles the alarm sound setting to trigger the device's confirmation tone, then restores and verifies the previous alarm mode and volume. It skips playback if a device alarm is already active. The tone depends on firmware behavior. If Bluetooth disconnects during restoration, check the alarm settings on the meter.
+
 ## Compatibility
 
 | | Meter Pro | Meter Pro CO₂ |

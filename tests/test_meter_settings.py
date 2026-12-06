@@ -122,3 +122,28 @@ async def test_date_rejects_unconfirmed_change(mock_meter_pro_coordinator):
     with patch.object(entity, "async_write_ha_state"), pytest.raises(HomeAssistantError):
         await entity.async_select_option("dd_mm")
     assert entity.current_option == "mm_dd"
+
+
+@pytest.mark.parametrize(("volume", "mode", "temporary"), [
+    (3, 0, "0302"), (3, 1, "0302"), (3, 2, "0301"), (1, 2, "0202"),
+])
+async def test_alarm_test_tone_restores_profile(volume, mode, temporary):
+    meter = object.__new__(SwitchbotMeterPro)
+    original = bytes((1, volume, mode))
+    meter._send_command = AsyncMock(side_effect=[original, b"\x01\x00", b"\x01", b"\x01", original])
+    with patch("custom_components.switchbot_enhanced._vendor.switchbot.devices.meter_pro.asyncio.sleep"):
+        await meter.play_alarm_test_tone()
+    assert meter._send_command.await_args_list == [
+        call("570f690204"), call("570f690205"), call(f"570f680204{temporary}"),
+        call(f"570f680204{volume:02x}{mode:02x}"), call("570f690204"),
+    ]
+
+
+async def test_alarm_test_tone_refuses_active_alarm():
+    from custom_components.switchbot_enhanced._vendor.switchbot.devices.device import SwitchbotOperationError
+
+    meter = object.__new__(SwitchbotMeterPro)
+    meter._send_command = AsyncMock(side_effect=[b"\x01\x03\x02", b"\x01\x01"])
+    with pytest.raises(SwitchbotOperationError, match="alarm is active"):
+        await meter.play_alarm_test_tone()
+    assert meter._send_command.await_count == 2

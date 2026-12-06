@@ -107,6 +107,9 @@
       },
       "sync_datetime": {
         "name": "Sync date and time"
+      },
+      "play_alarm_sound": {
+        "name": "Play alarm sound"
       }
     },
     "number": {

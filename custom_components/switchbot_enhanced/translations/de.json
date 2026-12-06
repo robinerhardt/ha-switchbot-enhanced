@@ -107,6 +107,9 @@
       },
       "sync_datetime": {
         "name": "Datum und Uhrzeit synchronisieren"
+      },
+      "play_alarm_sound": {
+        "name": "Alarmton abspielen"
       }
     },
     "number": {
