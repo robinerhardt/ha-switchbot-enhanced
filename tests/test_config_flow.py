@@ -55,7 +55,7 @@ async def test_regular_meter_options_do_not_offer_weather_sync():
     result = await _options_flow(SupportedModels.METER_PRO).async_step_init()
     values = result["data_schema"]({})
 
-    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: False, "clock_sync_interval": 60}
+    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60}
 
 
 async def test_enabling_weather_without_entity_keeps_options_open():
@@ -80,3 +80,11 @@ def test_clock_migration_preserves_effective_schedule(weather_enabled, expected)
     assert clock_options({CONF_WEATHER_SYNC_CLOCK: True, CONF_WEATHER_ENTITY: "weather.home",
                           CONF_WEATHER_SYNC_ENABLED: weather_enabled,
                           CONF_WEATHER_UPDATE_INTERVAL: 30}) == expected
+
+
+def test_clock_default_and_explicit_disable():
+    from custom_components.switchbot_enhanced.const import clock_options
+
+    assert clock_options({}) == (True, 60)
+    assert clock_options({CONF_WEATHER_SYNC_CLOCK: False}) == (False, 60)
+    assert clock_options({CONF_WEATHER_SYNC_CLOCK: False, "clock_sync_interval": 45}) == (False, 45)
