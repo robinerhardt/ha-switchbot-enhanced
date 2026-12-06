@@ -252,3 +252,7 @@ This independent fork focuses on dependency isolation, compatibility and documen
 ## License
 
 The integration is licensed under the [Apache License 2.0](LICENSE). The bundled PySwitchbot library retains its original [MIT license](custom_components/switchbot_enhanced/_vendor/LICENSE). See [fork maintenance](docs/FORK.md) and [vendored dependency details](custom_components/switchbot_enhanced/_vendor/README.md) for the pinned source revision.
+
+### Device history preview (Meter Pro CO₂)
+
+In Developer Tools → Actions, run `switchbot_enhanced.meter_pro_read_history` with the enhanced device ID. It returns the first 16 records in the reported range by default (limit 1–64). Timestamps are inferred from the range start and sampling interval. Compare a sample with the SwitchBot app before using the values. This manual preview does not backfill Home Assistant Recorder. Page order, partial pages and timestamps still need physical verification.

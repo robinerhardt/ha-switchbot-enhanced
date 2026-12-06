@@ -160,11 +160,19 @@ class SwitchBotMeterProDisplaySourceSelect(
         if option not in self.options:
             raise ValueError(f"Unsupported display source: {option}")
         async with self.coordinator.display_lock:
-            self.coordinator.hidden_slots.pop(2, None)
+            await self.coordinator.forget_slot(2)
             settings = await self._device.get_device_settings()
             slots = settings.get("display_slots", [])
-            current = slots[1] if len(slots) >= 2 else {}
+            if len(slots) < 2:
+                raise ValueError("Unable to read display slot 2")
+            current = slots[1]
+            kwargs = {}
+            if option == "outdoor_meter":
+                if not (mac := settings.get("external_sensor_mac_2")):
+                    raise ValueError("Pair an Outdoor Meter with slot 2 first")
+                kwargs["mac_address"] = mac
             await self._device.set_display_source(
+                **kwargs,
                 slot=2,
                 source=DISPLAY_SOURCE_TO_OPTION[option],
                 outdoor_icon=bool(

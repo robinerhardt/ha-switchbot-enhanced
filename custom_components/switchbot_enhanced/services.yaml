@@ -144,3 +144,21 @@ meter_pro_send_raw_command:
       example: "570f690701"
       selector:
         text:
+
+meter_pro_read_history:
+  name: Preview Meter Pro CO2 history
+  description: Read the first records in the device history range. Returns estimated Unix timestamps, temperature in °C, humidity in percent and CO2 in ppm.
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: switchbot_enhanced
+    limit:
+      name: Maximum records
+      default: 16
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box

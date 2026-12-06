@@ -102,6 +102,7 @@ def mock_meter_pro_coordinator(mock_meter_pro_device, mock_ble_device):
     """Create a mock SwitchbotDataUpdateCoordinator for Meter Pro."""
     coord = MagicMock(spec=SwitchbotDataUpdateCoordinator)
     coord.display_lock = asyncio.Lock()
+    coord.unloading = False
     coord.hidden_slots = {}
     coord.device = mock_meter_pro_device
     coord.ble_device = mock_ble_device
@@ -126,6 +127,7 @@ def mock_meter_pro_co2_coordinator(mock_meter_pro_co2_device, mock_ble_device):
     """Create a mock SwitchbotDataUpdateCoordinator for Meter Pro CO2."""
     coord = MagicMock(spec=SwitchbotDataUpdateCoordinator)
     coord.display_lock = asyncio.Lock()
+    coord.unloading = False
     coord.hidden_slots = {}
     coord.device = mock_meter_pro_co2_device
     coord.ble_device = mock_ble_device

@@ -14,6 +14,7 @@ from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth.active_update_coordinator import (
     ActiveBluetoothDataUpdateCoordinator,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant, callback
 
@@ -55,6 +56,8 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         )
         self.display_lock = asyncio.Lock()
         self.hidden_slots = {}
+        self.unloading = False
+        self.slot_store = Store(hass, 1, f"switchbot_enhanced.slots.{config_entry.entry_id}")
         self.ble_device = ble_device
         self.device = device
         self.device_name = device_name
@@ -63,6 +66,22 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         self.config_entry = config_entry
         self._ready_event = asyncio.Event()
         self._was_unavailable = True
+
+    async def save_slots(self):
+        await self.slot_store.async_save({
+            str(index): slot["outdoor_icon"] for index, slot in self.hidden_slots.items()
+        })
+
+    async def load_slots(self):
+        saved = await self.slot_store.async_load() or {}
+        self.hidden_slots = {
+            int(index): {"source": switchbot.MeterProDisplaySource.LOCAL_WEATHER, "outdoor_icon": icon}
+            for index, icon in saved.items() if index in ("1", "2") and isinstance(icon, bool)
+        }
+
+    async def forget_slot(self, index):
+        if self.hidden_slots.pop(index, None) is not None:
+            await self.save_slots()
 
     @callback
     def _needs_poll(
