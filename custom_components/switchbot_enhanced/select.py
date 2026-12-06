@@ -225,9 +225,7 @@ class SwitchBotMeterProDateFormatSelect(SwitchbotConnectionPolledEntity, SelectE
 
     @override
     async def _async_read_value(self) -> None:
-        """Default date format."""
-        if self._attr_current_option is None:
-            self._attr_current_option = DATE_FORMAT_MM_DD
+        """The device exposes no date-format getter."""
 
 
 class SwitchBotMeterProCO2BuzzerVolumeSelect(
@@ -250,15 +248,17 @@ class SwitchBotMeterProCO2BuzzerVolumeSelect(
     async def async_select_option(self, option: str) -> None:
         """Change the buzzer volume."""
         vol_map = {BUZZER_VOL_LOW: 2, BUZZER_VOL_MEDIUM: 3, BUZZER_VOL_HIGH: 4}
-        await self._device.set_alert_sound(sound_on=True, volume=vol_map[option])
+        async with self.coordinator.display_lock:
+            sound = await self._device.get_alert_sound()
+            await self._device.set_alert_sound(sound_on=sound["sound_on"], volume=vol_map[option])
         self._attr_current_option = option
         self.async_write_ha_state()
 
     @override
     async def _async_read_value(self) -> None:
-        """Default buzzer volume."""
-        if self._attr_current_option is None:
-            self._attr_current_option = BUZZER_VOL_MEDIUM
+        """Read the configured buzzer volume."""
+        sound = await self._device.get_alert_sound()
+        self._attr_current_option = {2: BUZZER_VOL_LOW, 3: BUZZER_VOL_MEDIUM, 4: BUZZER_VOL_HIGH}.get(sound["volume"])
 
 
 class SwitchBotMeterProCO2UpdateIntervalSelect(

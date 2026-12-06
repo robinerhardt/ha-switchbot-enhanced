@@ -48,6 +48,8 @@ Requires **Home Assistant 2026.11 or newer**. Automated library isolation and pl
 
 ## Installation
 
+**Do I need the official SwitchBot integration?** No. Enhanced discovers and connects to the Meter Pro and Meter Pro CO₂ independently. You need a Bluetooth adapter or a connectable Bluetooth proxy accessible to Home Assistant. Keep the [official SwitchBot Bluetooth integration](https://www.home-assistant.io/integrations/switchbot/) configured for any other devices or existing automations that use its entities.
+
 ### Home Assistant Marketplace (recommended)
 
 1. Open **Settings → Marketplace** in Home Assistant.
@@ -56,7 +58,7 @@ Requires **Home Assistant 2026.11 or newer**. Automated library isolation and pl
 4. Install SwitchBot Meter Pro (Enhanced) and restart Home Assistant if requested.
 5. Under **Settings → Devices & services**, add the enhanced integration or use the setup button above.
 
-If switching from a different fork, first back up Home Assistant. Remove the old custom repository and its installed integration files before installing this fork, so two repositories do not manage the same domain. Do not remove the built-in SwitchBot integration. Keep existing enhanced configuration entries if possible, and verify them after restarting; migration of entity IDs is not guaranteed.
+If switching from a different fork, first back up Home Assistant. Remove the old custom repository and its installed integration files before installing this fork, so two repositories do not manage the same domain. Keep existing enhanced configuration entries if possible, and verify them after restarting; migration of entity IDs is not guaranteed.
 
 ### Manual installation
 

@@ -80,7 +80,7 @@ def mock_meter_pro_co2_device(mock_meter_pro_device):
     dev.set_co2_update_interval = AsyncMock()
     dev.force_new_co2_measurement = AsyncMock()
     dev.calibrate_co2_sensor = AsyncMock()
-    dev.get_co2_thresholds = AsyncMock(return_value=(1000, 1400))
+    dev.get_co2_thresholds = AsyncMock(return_value={"lower": 900, "upper": 1600})
     dev.set_co2_thresholds = AsyncMock()
     dev.get_time_offset = AsyncMock(return_value=300)
     dev.set_time_offset = AsyncMock()

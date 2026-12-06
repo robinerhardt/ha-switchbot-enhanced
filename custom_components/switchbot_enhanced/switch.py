@@ -98,13 +98,6 @@ class SwitchBotMeterProCO2BuzzerSoundSwitch(
         """Initialize the buzzer sound switch."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}-buzzer_sound"
-        self._attr_is_on = True
-
-    async def async_added_to_hass(self) -> None:
-        """Handle entity which will be added."""
-        await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._attr_is_on = last_state.state == STATE_ON
 
     @override
     async def _async_read_value(self) -> None:
@@ -116,7 +109,9 @@ class SwitchBotMeterProCO2BuzzerSoundSwitch(
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Enable audible buzzer on alarm."""
-        await self._device.set_alert_sound(sound_on=True, volume=3)
+        async with self.coordinator.display_lock:
+            sound = await self._device.get_alert_sound()
+            await self._device.set_alert_sound(sound_on=True, volume=sound["volume"])
         self._attr_is_on = True
         self.async_write_ha_state()
 
@@ -124,7 +119,9 @@ class SwitchBotMeterProCO2BuzzerSoundSwitch(
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Disable audible buzzer on alarm (flash only)."""
-        await self._device.set_alert_sound(sound_on=False, volume=3)
+        async with self.coordinator.display_lock:
+            sound = await self._device.get_alert_sound()
+            await self._device.set_alert_sound(sound_on=False, volume=sound["volume"])
         self._attr_is_on = False
         self.async_write_ha_state()
 

@@ -101,7 +101,7 @@ async def test_buzzer_sound_switch(mock_meter_pro_co2_coordinator):
         assert entity.is_on is True
 
     await entity._async_read_value()
-    mock_meter_pro_co2_coordinator.device.get_alert_sound.assert_awaited_once()
+    mock_meter_pro_co2_coordinator.device.get_alert_sound.assert_awaited()
     assert entity.is_on is True
 
 
@@ -409,15 +409,15 @@ async def test_co2_threshold_numbers(mock_meter_pro_co2_coordinator):
     moderate = SwitchBotMeterProCO2ThresholdModerateNumber(mock_meter_pro_co2_coordinator)
 
     await good._async_read_value()
-    assert good.native_value == 1000
+    assert good.native_value == 900
     await moderate._async_read_value()
-    assert moderate.native_value == 1400
+    assert moderate.native_value == 1600
 
     with patch.object(good, "async_write_ha_state"):
         await good.async_set_native_value(800)
         mock_meter_pro_co2_coordinator.device.set_co2_thresholds.assert_awaited_once_with(
             lower=800,
-            upper=1400,
+            upper=1600,
         )
 
 

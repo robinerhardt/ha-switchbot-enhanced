@@ -346,25 +346,22 @@ class SwitchBotMeterProCO2ThresholdGoodNumber(
         """Initialize CO2 good threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_co2_threshold_good"
-        self._attr_native_value = 1000
 
     @exception_handler
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set CO2 good threshold."""
-        moderate = getattr(self._device, "_co2_threshold_moderate", 1400)
-        await self._device.set_co2_thresholds(
-            lower=int(value), upper=moderate
-        )
-        self._device._co2_threshold_good = int(value)
+        async with self.coordinator.display_lock:
+            thresholds = await self._device.get_co2_thresholds()
+            thresholds["lower"] = int(value)
+            await self._device.set_co2_thresholds(**thresholds)
         self._attr_native_value = int(value)
         self.async_write_ha_state()
 
     @override
     async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 1000
+        """Read the current boundary from the device."""
+        self._attr_native_value = (await self._device.get_co2_thresholds())["lower"]
 
 
 class SwitchBotMeterProCO2ThresholdModerateNumber(
@@ -386,25 +383,22 @@ class SwitchBotMeterProCO2ThresholdModerateNumber(
         """Initialize CO2 moderate threshold number."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_co2_threshold_moderate"
-        self._attr_native_value = 1400
 
     @exception_handler
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set CO2 moderate threshold."""
-        good = getattr(self._device, "_co2_threshold_good", 1000)
-        await self._device.set_co2_thresholds(
-            lower=good, upper=int(value)
-        )
-        self._device._co2_threshold_moderate = int(value)
+        async with self.coordinator.display_lock:
+            thresholds = await self._device.get_co2_thresholds()
+            thresholds["upper"] = int(value)
+            await self._device.set_co2_thresholds(**thresholds)
         self._attr_native_value = int(value)
         self.async_write_ha_state()
 
     @override
     async def _async_read_value(self) -> None:
-        """Keep native value."""
-        if self._attr_native_value is None:
-            self._attr_native_value = 1400
+        """Read the current boundary from the device."""
+        self._attr_native_value = (await self._device.get_co2_thresholds())["upper"]
 
 
 class SwitchBotMeterProCO2WeatherTemperatureNumber(
