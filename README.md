@@ -91,7 +91,7 @@ Copy the complete [custom_components/switchbot_enhanced](custom_components/switc
 
 Automatic weather synchronization is optional and disabled by default. It is offered only for Meter Pro CO₂ because the vendored library implements its weather read/write methods on that model. The regular Meter Pro does not receive weather entities or weather service calls.
 
-On the Meter Pro CO₂ integration's **Configure** page, select a weather entity and enable **Automatic weather updates**. To show the readings on the physical meter, also enable **Show weather on the lower display**. This changes the lower display's source after the first successful upload on setup. The first upload runs as soon as the integration starts and Bluetooth is reachable at that attempt. You can also choose the source manually using **Display source (slot 2)**. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped. For either meter, configure **Automatically synchronize device clock** in the integration entry’s **Configure** dialog. The clock has its own interval (5–1440 minutes, default 60) and works without a weather entity. Clock checks are enabled by default when no clock preference has been saved, including after an upgrade. An explicitly disabled clock stays off. Set **Device clock time zone** to an IANA identifier such as `Asia/Tokyo` for both manual and automatic clock sync, or leave it blank to follow Home Assistant. The first check runs after one interval; the sync button remains available for an immediate update.
+On the Meter Pro CO₂ integration's **Configure** page, select a weather entity and enable **Automatic weather updates**. To show the readings on the physical meter, also enable **Show weather on the lower display**. This changes the lower display's source after the first successful upload on setup. The first upload runs as soon as the integration starts and Bluetooth is reachable at that attempt. You can also choose the source manually using **Display source (slot 2)**. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped.
 
 The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
 
@@ -102,6 +102,11 @@ On the Meter Pro CO₂, weather data and the display source are separate setting
 1. Select **Local weather** for display slot 2 on the CO₂ device.
 2. Under **Configure**, choose a weather entity and enable automatic updates.
 3. To switch back, disable automatic updates and select **Device sensor**. For an Outdoor Meter, pair it with the slot first.
+
+### Device clock
+
+For either meter, configure **Automatically synchronize device clock** in the integration entry’s **Configure** dialog. The clock has its own interval (5–1440 minutes, default 60) and works without a weather entity. Clock checks are enabled by default when no clock preference has been saved, including after an upgrade. An explicitly disabled clock stays off. Leave **Device clock time zone** blank to follow Home Assistant. To set a different time zone for this meter, enter an IANA identifier such as `Europe/Berlin`. See the [full time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). The selection applies to both manual and automatic clock sync. The first check runs after one interval; the sync button remains available for an immediate update.
+
 
 ## Device history preview
 
