@@ -83,7 +83,12 @@ class WeatherSynchronizer:
         self.coordinator = coordinator
         self.options = coordinator.config_entry.options
         self._running = False
-        self.last_good = dt_util.utcnow()
+        reference = getattr(coordinator, "weather_reference", None)
+        source = self.options.get(CONF_WEATHER_ENTITY)
+        self.last_good = (
+            reference if isinstance(reference, datetime) and coordinator.weather_source == source
+            else dt_util.utcnow()
+        )
 
     async def async_update(self, now: datetime) -> None:
         """Read Home Assistant state and apply one guarded device update."""
@@ -117,6 +122,11 @@ class WeatherSynchronizer:
                     )
                     if values:
                         self.last_good = getattr(state, "last_reported", state.last_updated)
+                if (getattr(self.coordinator, "weather_reference", None) != self.last_good
+                        or self.coordinator.weather_source != entity_id):
+                    self.coordinator.weather_reference = self.last_good
+                    self.coordinator.weather_source = entity_id
+                    await self.coordinator.save_slots()
                 if now - self.last_good >= stale_after:
                     await self._async_hide_weather_slots(device)
                 elif values:

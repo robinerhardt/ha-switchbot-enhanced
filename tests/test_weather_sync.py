@@ -54,6 +54,7 @@ async def test_stale_weather_does_not_write_when_ha_or_ble_unavailable(
     device.get_device_settings = AsyncMock()
     device.set_weather = AsyncMock()
     coordinator = MagicMock(
+        save_slots=AsyncMock(),
         device=device,
         ble_device=SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
         config_entry=SimpleMockEntry(
@@ -101,6 +102,7 @@ async def test_stale_weather_hides_local_weather_slot_when_reachable():
         }
     )
     coordinator = MagicMock(
+        save_slots=AsyncMock(),
         device=device,
         ble_device=SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
         config_entry=SimpleMockEntry(
@@ -219,3 +221,13 @@ async def test_history_partial_page(mock_meter_pro_co2_coordinator, page, valid)
         else:
             with pytest.raises(ServiceValidationError):
                 await services.async_read_history(call)
+
+def test_restart_keeps_weather_age_for_same_source(mock_meter_pro_co2_coordinator):
+    coordinator = mock_meter_pro_co2_coordinator
+    reference = datetime.now(timezone.utc) - timedelta(hours=4)
+    coordinator.weather_reference = reference
+    coordinator.weather_source = "weather.home"
+    coordinator.config_entry.options = {CONF_WEATHER_ENTITY: "weather.home"}
+    assert WeatherSynchronizer(MagicMock(), coordinator).last_good == reference
+    coordinator.config_entry.options = {CONF_WEATHER_ENTITY: "weather.other"}
+    assert WeatherSynchronizer(MagicMock(), coordinator).last_good > reference

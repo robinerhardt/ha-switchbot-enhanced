@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 from typing import TYPE_CHECKING, override
+from datetime import datetime
 
 from custom_components.switchbot_enhanced._vendor import switchbot
 from custom_components.switchbot_enhanced._vendor.switchbot import SwitchbotModel
@@ -55,6 +56,8 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
             connectable=connectable,
         )
         self.display_lock = asyncio.Lock()
+        self.weather_reference: datetime | None = None
+        self.weather_source: str | None = None
         self.hidden_slots = {}
         self.unloading = False
         self.slot_store = Store(hass, 1, f"switchbot_enhanced.slots.{config_entry.entry_id}")
@@ -68,12 +71,21 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         self._was_unavailable = True
 
     async def save_slots(self):
-        await self.slot_store.async_save({
+        saved = {
             str(index): slot["outdoor_icon"] for index, slot in self.hidden_slots.items()
-        })
+        }
+        if self.weather_reference is not None:
+            saved["weather_reference"] = self.weather_reference.isoformat()
+            saved["weather_source"] = self.weather_source
+        await self.slot_store.async_save(saved)
 
     async def load_slots(self):
         saved = await self.slot_store.async_load() or {}
+        self.weather_source = saved.get("weather_source")
+        with contextlib.suppress(ValueError, TypeError):
+            stamp = datetime.fromisoformat(saved.get("weather_reference"))
+            if stamp.tzinfo is not None:
+                self.weather_reference = stamp
         self.hidden_slots = {
             int(index): {"source": switchbot.MeterProDisplaySource.LOCAL_WEATHER, "outdoor_icon": icon}
             for index, icon in saved.items() if index in ("1", "2") and isinstance(icon, bool)
