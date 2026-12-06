@@ -91,7 +91,7 @@ Copy the complete [custom_components/switchbot_enhanced](custom_components/switc
 
 Automatic weather synchronization is optional and disabled by default. It is offered only for Meter Pro CO₂ because the vendored library implements its weather read/write methods on that model. The regular Meter Pro does not receive weather entities or weather service calls.
 
-On the Meter Pro CO₂ integration's **Configure** page, select a weather entity and enable **Automatic weather updates**. To show the readings on the physical meter, also enable **Show weather on the lower display**. This changes the lower display's source after the first successful upload on setup. The first upload runs as soon as the integration starts and Bluetooth is reachable at that attempt. You can also choose the source manually using **Display source (slot 2)**. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped.
+On the Meter Pro CO₂ integration's **Configure** page, select a weather entity and enable **Send Home Assistant weather to the meter**. To show the readings on the physical meter, also enable **Select weather for the lower display on setup**. This changes the lower display's source after the first successful upload on setup. The first upload runs as soon as the integration starts and Bluetooth is reachable at that attempt. You can also choose the source manually using **Display source (slot 2)**. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped.
 
 The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
 
@@ -251,7 +251,9 @@ Raw commands are intended for developers who understand the protocol; arbitrary 
 
 ## Optional: external Outdoor Meter / ESPHome beacon
 
-An alternative to direct weather values is an external SwitchBot Outdoor Meter, or an ESP32 broadcasting compatible sensor advertisements. This is optional for the CO₂ model's direct weather feature.
+An external SwitchBot Outdoor Meter broadcasts its own readings directly to the Meter Pro when the two devices are within Bluetooth range. Home Assistant sets the pairing but does not relay those readings. You can turn off Home Assistant weather uploads if you only use the paired Outdoor Meter.
+
+In **Developer Tools → Actions**, search for **Meter Pro: Set External Sensor MAC** (`switchbot_enhanced.meter_pro_set_external_sensor_mac`). Select your display meter as the device, enter the Outdoor Meter's Bluetooth MAC address and choose slot 2 for the lower display. The optional IN/OUT field adjusts the icons on both slots.
 
 Use the [ESPHome example](examples/esphome_switchbot_outdoor_meter.yaml) to broadcast Home Assistant temperature and humidity entities. Then pair the BLE MAC address:
 

@@ -326,27 +326,27 @@
       "init": {
         "data": {
           "retry_count": "Anzahl der Wiederholungsversuche",
-          "weather_sync_enabled": "Wetter automatisch übertragen",
+          "weather_sync_enabled": "Home-Assistant-Wetter ans Gerät senden",
           "weather_entity": "Wetter-Entität",
           "weather_update_interval": "Wetterintervall (Minuten)",
           "weather_stale_after": "Wetter nach dieser Zeit ausblenden (Minuten)",
           "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
           "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
-          "weather_restore_source": "Wetteranzeige bei neuen Daten wiederherstellen",
-          "weather_show_on_display": "Wetter unten am Gerät anzeigen",
+          "weather_restore_source": "Wetter nach Ausblendung wieder anzeigen",
+          "weather_show_on_display": "Beim Einrichten unten Wetter als Quelle wählen",
           "clock_time_zone": "Zeitzone der Geräteuhr",
           "auto_display_icon": "IN/OUT-Symbol der unteren Anzeige automatisch setzen"
         },
         "data_description": {
           "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
-          "weather_sync_enabled": "Überträgt Werte beim Start der Integration und danach regelmäßig. Wähle die Quelle der unteren Anzeige separat oder aktiviere die Anzeigeoption unten.",
+          "weather_sync_enabled": "Sendet beim Start und danach im gewählten Intervall das Wettersymbol sowie verfügbare Außentemperatur und Luftfeuchte. Ausschalten, wenn du am Meter kein Wetter aus Home Assistant nutzt.",
           "weather_entity": "Verwendet den aktuellen Wetterzustand und die Messwerte dieser Home-Assistant-Entität.",
           "weather_update_interval": "Minuten zwischen zwei Übertragungen. Standardwert: 60.",
           "weather_stale_after": "Ohne frische Wetterdaten blendet Home Assistant die Wetteranzeige nach dieser Zeit aus, sobald das Gerät per Bluetooth erreichbar ist. Standardwert: 180.",
           "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
           "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
-          "weather_restore_source": "Erlaubt, dass ausgeblendete Bereiche bei frischen Daten wieder Wetter anzeigen. Ist die Option aus, bleiben diese Bereiche ausgeblendet, bis du die Quelle manuell änderst.",
-          "weather_show_on_display": "Schaltet die untere Anzeige beim Einrichten nach der ersten erfolgreichen Übertragung auf Wetter um. Die bisherige Quelle wird ersetzt. Lass die Option aus, wenn du die Quelle selbst auswählen möchtest.",
+          "weather_restore_source": "Gilt nur, wenn die Integration die Wetteranzeige wegen zu alter Daten ausgeblendet hat. Einschalten, damit sie bei frischen Daten wieder erscheint.",
+          "weather_show_on_display": "Optional. Wechselt die untere Anzeige nach der ersten erfolgreichen Übertragung auf Wetter. Lass die Option aus, wenn du die Quelle selbst auf der Geräteseite auswählst.",
           "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
           "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol."
         }
@@ -390,8 +390,8 @@
           "description": "Wähle Anzeigebereich 1 oder 2."
         },
         "switch_display": {
-          "name": "Anzeigequelle wechseln",
-          "description": "Wechselt beim Koppeln auf den Außensensor und beim Entfernen zurück zur internen Quelle."
+          "name": "IN/OUT-Symbole in beiden Bereichen setzen",
+          "description": "Setzt beim Koppeln beide Symbole auf OUT und beim Entfernen auf IN."
         }
       }
     },
