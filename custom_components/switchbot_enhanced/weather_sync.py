@@ -20,7 +20,7 @@ from .const import (
     CONF_WEATHER_ENTITY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
-    CONF_WEATHER_SYNC_CLOCK,
+    clock_options,
     CONF_WEATHER_SYNC_ENABLED,
     CONF_WEATHER_UPDATE_INTERVAL,
 )
@@ -133,8 +133,6 @@ class WeatherSynchronizer:
                     await device.set_weather(**values)
                     await self._async_restore_weather_slots(device)
 
-                if self.options.get(CONF_WEATHER_SYNC_CLOCK, False):
-                    await self._async_sync_clock(device, now)
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
             _LOGGER.warning(
                 "Weather sync failed for %s", self.coordinator.device_name, exc_info=True
@@ -173,15 +171,45 @@ class WeatherSynchronizer:
                 del hidden[index]
                 await self.coordinator.save_slots()
 
-    async def _async_sync_clock(self, device: Any, now: datetime) -> None:
-        """Correct device clock only when it is materially out of sync."""
-        current = await device.get_datetime_epoch()
-        timestamp = int(now.timestamp())
-        offset_minutes = int((dt_util.as_local(now).utcoffset() or timedelta()).total_seconds() // 60)
-        offset_hours, minute_remainder = divmod(offset_minutes, 60)
-        if abs(timestamp - current["timestamp"]) < 60 and current["utc_offset_hours"] == offset_hours:
+async def _async_sync_clock(device: Any, now: datetime) -> None:
+    """Correct device clock only when it is materially out of sync."""
+    current = await device.get_datetime_epoch()
+    timestamp = int(now.timestamp())
+    offset_minutes = int((dt_util.as_local(now).utcoffset() or timedelta()).total_seconds() // 60)
+    offset_hours, minute_remainder = divmod(offset_minutes, 60)
+    if abs(timestamp - current["timestamp"]) < 60 and current["utc_offset_hours"] == offset_hours:
+        return
+    await device.set_datetime(timestamp, offset_hours, minute_remainder)
+
+
+@callback
+def async_setup_clock_sync(hass, coordinator):
+    """Schedule independent clock checks for either meter model."""
+    enabled, interval = clock_options(coordinator.config_entry.options)
+    if not enabled or not isinstance(coordinator.device, switchbot.SwitchbotMeterPro):
+        return None
+    if not isinstance(interval, int) or not 5 <= interval <= 1440:
+        return None
+
+    async def check_clock(_now):
+        if hass.state is not CoreState.running:
             return
-        await device.set_datetime(timestamp, offset_hours, minute_remainder)
+        async with coordinator.display_lock:
+            if coordinator.unloading or hass.state is not CoreState.running:
+                return
+            device = coordinator.device
+            ble = bluetooth.async_ble_device_from_address(
+                hass, coordinator.ble_device.address, connectable=True
+            )
+            if ble is None:
+                return
+            device._device = ble
+            try:
+                await _async_sync_clock(device, dt_util.utcnow())
+            except Exception:
+                _LOGGER.warning("Clock sync failed for %s", coordinator.device_name, exc_info=True)
+
+    return async_track_time_interval(hass, check_clock, timedelta(minutes=interval))
 
 
 @callback

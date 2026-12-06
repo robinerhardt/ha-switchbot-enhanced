@@ -269,7 +269,8 @@
           "weather_entity": "Weather entity",
           "weather_update_interval": "Weather update interval (minutes)",
           "weather_stale_after": "Hide display weather after (minutes)",
-          "weather_sync_clock": "Synchronize device clock",
+          "weather_sync_clock": "Automatically synchronize device clock",
+          "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Restore the previous display source after weather returns"
         },
         "data_description": {
@@ -278,7 +279,8 @@
           "weather_entity": "Home Assistant weather entity used for local display updates.",
           "weather_update_interval": "Minutes between updates. Default: 60.",
           "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
-          "weather_sync_clock": "When enabled, correct the device clock if it differs from Home Assistant by more than one minute.",
+          "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
+          "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually."
         }
       }

@@ -15,6 +15,8 @@ from custom_components.switchbot_enhanced.const import (
 )
 from custom_components.switchbot_enhanced.weather_sync import (
     WeatherSynchronizer,
+    _async_sync_clock,
+    async_setup_clock_sync,
     async_setup_weather_sync,
     weather_values,
 )
@@ -185,7 +187,7 @@ async def test_clock_corrects_zone_without_drift(mock_meter_pro_co2_device):
     device = mock_meter_pro_co2_device
     device.get_datetime_epoch.return_value = {"timestamp": int(now.timestamp()), "utc_offset_hours": -9}
     with patch("custom_components.switchbot_enhanced.weather_sync.dt_util.as_local", return_value=dt):
-        await WeatherSynchronizer(MagicMock(), MagicMock())._async_sync_clock(device, now)
+        await _async_sync_clock(device, now)
     device.set_datetime.assert_awaited_once_with(int(now.timestamp()), 0, 0)
 
 
@@ -246,3 +248,24 @@ async def test_configure_alarm(mock_meter_pro_co2_coordinator, mode, on, reverse
     entry.runtime_data.device.set_alert_co2.assert_awaited_once_with(
         on=on, reverse=reverse, co2_low=500, co2_high=1800
     )
+
+@pytest.mark.parametrize("fixture", ["mock_meter_pro_coordinator", "mock_meter_pro_co2_coordinator"])
+async def test_clock_timer_without_weather(request, fixture):
+    coordinator = request.getfixturevalue(fixture)
+    coordinator.config_entry.options = {"weather_sync_clock": True, "clock_sync_interval": 45}
+    hass = MagicMock()
+    hass.state = CoreState.running
+    with patch("custom_components.switchbot_enhanced.weather_sync.async_track_time_interval") as track:
+        assert async_setup_clock_sync(hass, coordinator) is track.return_value
+    _, tick, interval = track.call_args.args
+    assert interval == timedelta(minutes=45)
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address") as ble, patch(
+        "custom_components.switchbot_enhanced.weather_sync._async_sync_clock"
+    ) as sync:
+        ble.return_value = None
+        await tick(None)
+        sync.assert_not_awaited()
+        ble.return_value = coordinator.ble_device
+        await tick(None)
+        sync.assert_awaited_once()
+    hass.states.get.assert_not_called()

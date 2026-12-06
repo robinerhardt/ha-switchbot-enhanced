@@ -50,7 +50,8 @@ from .const import (
     DEFAULT_RETRY_COUNT,
     DEFAULT_WEATHER_RESTORE_SOURCE,
     DEFAULT_WEATHER_STALE_AFTER,
-    DEFAULT_WEATHER_SYNC_CLOCK,
+    CONF_CLOCK_INTERVAL,
+    clock_options,
     DEFAULT_WEATHER_SYNC_ENABLED,
     DEFAULT_WEATHER_UPDATE_INTERVAL,
     DOMAIN,
@@ -490,6 +491,12 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
             ): int
         }
 
+        clock_enabled, clock_interval = clock_options(self.config_entry.options)
+        options[probatio.Optional(CONF_WEATHER_SYNC_CLOCK, default=clock_enabled)] = bool
+        options[probatio.Optional(CONF_CLOCK_INTERVAL, default=clock_interval)] = probatio.All(
+            probatio.Coerce(int), probatio.Range(min=5, max=1440)
+        )
+
         if self.config_entry.data.get(CONF_SENSOR_TYPE) == SupportedModels.METER_PRO_CO2:
             saved = self.config_entry.options
             options.update(
@@ -521,12 +528,6 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
                             CONF_WEATHER_STALE_AFTER, DEFAULT_WEATHER_STALE_AFTER
                         ),
                     ): probatio.All(probatio.Coerce(int), probatio.Range(min=15, max=10080)),
-                    probatio.Optional(
-                        CONF_WEATHER_SYNC_CLOCK,
-                        default=saved.get(
-                            CONF_WEATHER_SYNC_CLOCK, DEFAULT_WEATHER_SYNC_CLOCK
-                        ),
-                    ): bool,
                     probatio.Optional(
                         CONF_WEATHER_RESTORE_SOURCE,
                         default=saved.get(

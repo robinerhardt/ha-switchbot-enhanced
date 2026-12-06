@@ -50,7 +50,7 @@ from .const import (
 )
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .services import async_setup_services
-from .weather_sync import async_setup_weather_sync
+from .weather_sync import async_setup_clock_sync, async_setup_weather_sync
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -180,6 +180,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) ->
     await hass.config_entries.async_forward_entry_setups(
         entry, PLATFORMS_BY_TYPE[sensor_type]
     )
+    if cancel_clock := async_setup_clock_sync(hass, coordinator):
+        entry.async_on_unload(cancel_clock)
     if unsubscribe := async_setup_weather_sync(hass, coordinator):
         entry.async_on_unload(unsubscribe)
 

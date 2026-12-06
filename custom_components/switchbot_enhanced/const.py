@@ -69,3 +69,18 @@ DEFAULT_WEATHER_UPDATE_INTERVAL = 60
 DEFAULT_WEATHER_STALE_AFTER = 180
 DEFAULT_WEATHER_SYNC_CLOCK = False
 DEFAULT_WEATHER_RESTORE_SOURCE = False
+
+
+CONF_CLOCK_INTERVAL = "clock_sync_interval"
+
+
+def clock_options(options):
+    """Preserve the effective clock schedule of entries using the former weather timer."""
+    enabled = options.get(CONF_WEATHER_SYNC_CLOCK, DEFAULT_WEATHER_SYNC_CLOCK)
+    if CONF_CLOCK_INTERVAL in options:
+        return enabled, options[CONF_CLOCK_INTERVAL]
+    legacy_enabled = bool(enabled and options.get(CONF_WEATHER_SYNC_ENABLED)
+                          and options.get(CONF_WEATHER_ENTITY))
+    if legacy_enabled:
+        return True, options.get(CONF_WEATHER_UPDATE_INTERVAL, DEFAULT_WEATHER_UPDATE_INTERVAL)
+    return False, DEFAULT_WEATHER_UPDATE_INTERVAL
