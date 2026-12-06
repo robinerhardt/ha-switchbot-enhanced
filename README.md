@@ -20,7 +20,7 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 
 <!-- ha-marketplace:exclude-end -->
 
-[Installation](#installation) · [Configuration](#configuration) · [Local weather](#display-local-weather) · [Troubleshooting](#troubleshooting)
+[Installation](#installation) · [Configuration](#configuration) · [Local weather](#display-local-weather) · [History preview](#device-history-preview) · [Troubleshooting](#troubleshooting)
 
 ## Highlights
 
@@ -43,18 +43,6 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 | External Outdoor Meter pairing / ESPHome beacon | Supported by inherited implementation | Supported by inherited implementation |
 
 Requires **Home Assistant 2026.11 or newer**. Automated library isolation and platform import checks have passed on Home Assistant 2026.12.0. The fork uses reverse-engineered BLE commands; hardware and firmware compatibility are not guaranteed. Physical-device testing of this fork remains pending, particularly on the non-CO₂ model.
-
-## What's new in 2.0.1
-
-Earlier versions installed a modified PySwitchbot package under the same name as the official integration's dependency. This could prevent startup with an error such as:
-
-```text
-ImportError: cannot import name 'MeterProWeatherIcon' from 'switchbot'
-```
-
-This fork bundles the pinned modified library under a private namespace instead of installing it as the global `switchbot` package. The official integration can retain its own dependency. The existing `switchbot_enhanced` domain and action names remain unchanged.
-
-Direct weather values and display-source control originate from RReverser's fork; they are retained rather than newly invented in this release.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -94,6 +82,17 @@ The **Display source (slot 2)** select reads the source from the device settings
 When weather is stale, the integration hides display slots that currently use local weather only while Home Assistant is running and Bluetooth can connect to the device. It changes those slots to `none`; stored weather values remain on the device. Restoring the previous source when fresh weather returns is a separate opt-in setting. Without that setting, change the slot back manually using the display-source action. Home Assistant shutdown or loss of Bluetooth does not trigger stale cleanup.
 
 On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send values manually if automatic sync is disabled.
+
+1. Select **Local weather** for display slot 2 on the CO₂ device.
+2. Under **Configure**, choose a weather entity and enable automatic updates.
+3. To switch back, disable automatic updates and select **Device sensor**. For an Outdoor Meter, pair it with the slot first.
+
+## Device history preview
+
+In Developer Tools → Actions, run `switchbot_enhanced.meter_pro_read_history` with the enhanced device ID. It returns the first 16 records in the reported range by default (limit 1–64). Timestamps are inferred from the range start and sampling interval. Compare a sample with the SwitchBot app before using the values. This manual preview does not backfill Home Assistant Recorder. Page order, partial pages and timestamps still need physical verification.
+
+<details>
+<summary>Manual weather actions, YAML automation and display reset</summary>
 
 ### 1. Configure the display
 
@@ -182,14 +181,19 @@ Disable your weather automation before restoring the display or uninstalling the
     outdoor_icon: false
 ```
 
-If you changed slot 1 as well, restore it separately to its original source. Confirm the result on the device before removing the integration. Uninstalling alone does not necessarily undo persistent display settings. Stored weather values may remain internally; changing the display source hides them. Automatic expiry of stale data has not been verified.
+If you changed slot 1 as well, restore it separately to its original source. Confirm the result on the device before removing the integration. Uninstalling alone does not necessarily undo persistent display settings. Stored weather values may remain internally; changing the display source hides them.
+
+</details>
+
+<details>
+<summary>Entity and action reference, Outdoor Meter pairing and ESPHome</summary>
 
 ## Available entities
 
 | Platform | Meter Pro and Meter Pro CO₂ | Additional CO₂ model features |
 | --- | --- | --- |
 | Sensors | Temperature, humidity, battery, signal strength, firmware | CO₂, USB-C power status |
-| Selects | Time format, date format, temperature update interval, weather condition | Buzzer volume, CO₂ update interval |
+| Selects | Time format, date format, temperature update interval, slot 2 display source | Buzzer volume, CO₂ update interval, weather condition |
 | Numbers | Comfort temperature/humidity thresholds, calibration offsets | Display time offset, CO₂ thresholds, weather temperature/humidity |
 | Switches | Battery indicator, IN/OUT indicator, physical button unit/data-source toggles | Alarm buzzer |
 | Buttons | Sync date/time, refresh measurements | Force CO₂ measurement, silence alarm, calibrate CO₂ |
@@ -226,6 +230,8 @@ data:
 
 Use the zero MAC address to clear that pairing, and restore the appropriate display slot to its original source. The IN/OUT indicator alone is not a reliable way to switch the data source on the CO₂ model.
 
+</details>
+
 ## Troubleshooting
 
 | Problem | What to check |
@@ -237,6 +243,21 @@ Use the zero MAC address to clear that pairing, and restore the appropriate disp
 | Duplicate entities or connection failures | Keep only the desired configuration entry for the same meter if necessary. |
 
 Report reproducible issues with the Home Assistant version, integration version, device model, firmware, Bluetooth connection type and relevant redacted logs via [GitHub Issues](https://github.com/robinerhardt/ha-switchbot-enhanced/issues).
+
+<details>
+<summary>Compatibility background for version 2.0.1</summary>
+
+Earlier versions installed a modified PySwitchbot package under the same name as the official integration's dependency. This could prevent startup with an error such as:
+
+```text
+ImportError: cannot import name 'MeterProWeatherIcon' from 'switchbot'
+```
+
+This fork bundles the pinned modified library under a private namespace instead of installing it as the global `switchbot` package. The official integration can retain its own dependency. The existing `switchbot_enhanced` domain and action names remain unchanged.
+
+Direct weather values and display-source control originate from RReverser's fork; they are retained rather than newly invented in this release.
+
+</details>
 
 ## Acknowledgments
 
@@ -252,7 +273,3 @@ This independent fork focuses on dependency isolation, compatibility and documen
 ## License
 
 The integration is licensed under the [Apache License 2.0](LICENSE). The bundled PySwitchbot library retains its original [MIT license](custom_components/switchbot_enhanced/_vendor/LICENSE). See [fork maintenance](docs/FORK.md) and [vendored dependency details](custom_components/switchbot_enhanced/_vendor/README.md) for the pinned source revision.
-
-### Device history preview (Meter Pro CO₂)
-
-In Developer Tools → Actions, run `switchbot_enhanced.meter_pro_read_history` with the enhanced device ID. It returns the first 16 records in the reported range by default (limit 1–64). Timestamps are inferred from the range start and sampling interval. Compare a sample with the SwitchBot app before using the values. This manual preview does not backfill Home Assistant Recorder. Page order, partial pages and timestamps still need physical verification.
