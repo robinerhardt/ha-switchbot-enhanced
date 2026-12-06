@@ -173,6 +173,15 @@
           "mm_dd": "Month/Day (MM/DD)"
         }
       },
+      "display_source": {
+        "name": "Display source (slot 2)",
+        "state": {
+          "local_weather": "Local weather",
+          "none": "None",
+          "outdoor_meter": "Outdoor Meter",
+          "sensor": "Device sensor"
+        }
+      },
       "weather_condition": {
         "name": "Weather condition",
         "state": {
@@ -233,6 +242,9 @@
     "not_meter_pro_device": {
       "message": "This service is only supported for SwitchBot Meter Pro and Meter Pro CO2 devices."
     },
+    "weather_not_supported_device": {
+      "message": "Weather updates are supported only by Meter Pro CO2 devices in the bundled library."
+    },
     "operation_error": {
       "message": "An error occurred while performing the action: {error}"
     },
@@ -241,13 +253,28 @@
     }
   },
   "options": {
+    "error": {
+      "weather_entity_required": "Choose a weather entity or turn off automatic weather updates."
+    },
     "step": {
       "init": {
         "data": {
-          "retry_count": "Retry count"
+          "retry_count": "Retry count",
+          "weather_sync_enabled": "Enable automatic weather updates",
+          "weather_entity": "Weather entity",
+          "weather_update_interval": "Weather update interval (minutes)",
+          "weather_stale_after": "Hide display weather after (minutes)",
+          "weather_sync_clock": "Synchronize device clock",
+          "weather_restore_source": "Restore the previous display source after weather returns"
         },
         "data_description": {
-          "retry_count": "How many times to retry sending commands to your SwitchBot devices"
+          "retry_count": "How many times to retry sending commands to your SwitchBot devices",
+          "weather_sync_enabled": "Off by default. Available only for Meter Pro CO2 because the bundled weather commands do not support the regular Meter Pro.",
+          "weather_entity": "Home Assistant weather entity used for local display updates.",
+          "weather_update_interval": "Minutes between updates. Default: 60.",
+          "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
+          "weather_sync_clock": "When enabled, correct the device clock if it differs from Home Assistant by more than one minute.",
+          "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually."
         }
       }
     }

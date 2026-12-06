@@ -1,5 +1,8 @@
+<p align="center"><img src="custom_components/switchbot_enhanced/brand/icon.png" alt="SwitchBot" width="72"></p>
+
 # SwitchBot Meter Pro Enhanced for Home Assistant
 
+[![Latest release](https://img.shields.io/github/v/release/robinerhardt/ha-switchbot-enhanced)](https://github.com/robinerhardt/ha-switchbot-enhanced/releases/latest)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom%20integration-blue)](https://github.com/robinerhardt/ha-switchbot-enhanced)
 [![Python compatibility](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml/badge.svg)](https://github.com/robinerhardt/ha-switchbot-enhanced/actions/workflows/python-compatibility.yaml)
@@ -17,6 +20,8 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 
 <!-- ha-marketplace:exclude-end -->
 
+[Installation](#installation) · [Configuration](#configuration) · [Local weather](#display-local-weather) · [Troubleshooting](#troubleshooting)
+
 ## Highlights
 
 - Push weather conditions, outdoor temperature and humidity directly to the Meter Pro CO₂ over Bluetooth.
@@ -32,9 +37,9 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 | --- | :---: | :---: |
 | Temperature, humidity and battery readings | Yes | Yes |
 | CO₂ readings and dedicated CO₂ controls | No | Yes |
-| Weather condition selector | Exposed | Exposed |
-| Direct weather temperature and humidity | Not confirmed | Implemented |
-| Display-source action | Not confirmed | Implemented |
+| Weather condition selector | Not exposed | Exposed |
+| Direct weather temperature and humidity | Not exposed | Available in vendored library |
+| Display-source action and slot 2 selector | Available in integration | Available in integration |
 | External Outdoor Meter pairing / ESPHome beacon | Supported by inherited implementation | Supported by inherited implementation |
 
 Requires **Home Assistant 2026.11 or newer**. Automated library isolation and platform import checks have passed on Home Assistant 2026.12.0. The fork uses reverse-engineered BLE commands; hardware and firmware compatibility are not guaranteed. Physical-device testing of this fork remains pending, particularly on the non-CO₂ model.
@@ -80,7 +85,15 @@ Copy the complete [custom_components/switchbot_enhanced](custom_components/switc
 
 ## Display local weather
 
-On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send the values.
+Automatic weather synchronization is optional and disabled by default. It is offered only for Meter Pro CO₂ because the vendored library implements its weather read/write methods on that model. The regular Meter Pro does not receive weather entities or weather service calls.
+
+Open the Meter Pro CO₂ device's **Configure** page to choose a Home Assistant weather entity and enable automatic updates. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped. The optional clock sync is off by default.
+
+The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
+
+When weather is stale, the integration hides display slots that currently use local weather only while Home Assistant is running and Bluetooth can connect to the device. It changes those slots to `none`; stored weather values remain on the device. Restoring the previous source when fresh weather returns is a separate opt-in setting. Without that setting, change the slot back manually using the display-source action. Home Assistant shutdown or loss of Bluetooth does not trigger stale cleanup.
+
+On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send values manually if automatic sync is disabled.
 
 ### 1. Configure the display
 
@@ -110,7 +123,9 @@ data:
 
 Temperature is in °C and humidity in percent. Supported weather icons: `sunny`, `partly_cloudy`, `cloudy`, `rainy`, `pouring`, `heavy_rain`, `snowy`, `light_snow`, `heavy_snow`, `none`. Omitted values retain their previous setting.
 
-### 3. Automate updates from Home Assistant
+### 3. Optional YAML automation
+
+The built-in options above are recommended for automatic updates. A YAML automation remains available if you prefer to manage updates yourself; do not enable both methods for the same device.
 
 This example sends current conditions once per hour and after Home Assistant starts. Replace `weather.home` and `YOUR_DEVICE_ID`. It expects a weather entity that provides temperature in °C and humidity in percent; adapt it if your provider uses other units or separate sensors. Missing or out-of-range values are skipped rather than sending invalid data.
 

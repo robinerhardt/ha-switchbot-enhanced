@@ -37,6 +37,7 @@ from custom_components.switchbot_enhanced.select import (
     SwitchBotMeterProCO2TimeFormatSelect,
     SwitchBotMeterProCO2UpdateIntervalSelect,
     SwitchBotMeterProDateFormatSelect,
+    SwitchBotMeterProDisplaySourceSelect,
     SwitchBotMeterProTemperatureUpdateIntervalSelect,
     SwitchBotMeterProWeatherConditionSelect,
     async_setup_entry as async_setup_select,
@@ -259,16 +260,16 @@ async def test_temperature_update_interval_select(mock_meter_pro_coordinator):
         assert entity.current_option == "10m"
 
 
-async def test_weather_condition_select(mock_meter_pro_coordinator):
+async def test_weather_condition_select(mock_meter_pro_co2_coordinator):
     """Test weather condition select entity."""
-    entity = SwitchBotMeterProWeatherConditionSelect(mock_meter_pro_coordinator)
+    entity = SwitchBotMeterProWeatherConditionSelect(mock_meter_pro_co2_coordinator)
     assert "sunny" in entity.options
     assert "heavy_snow" in entity.options
     assert "pouring" in entity.options
     assert entity.entity_registry_enabled_default is False
 
     from custom_components.switchbot_enhanced._vendor.switchbot import MeterProWeatherIcon
-    mock_meter_pro_coordinator.device.get_weather = AsyncMock(
+    mock_meter_pro_co2_coordinator.device.get_weather = AsyncMock(
         return_value={"icon": MeterProWeatherIcon.SUNNY}
     )
     await entity._async_read_value()
@@ -276,10 +277,25 @@ async def test_weather_condition_select(mock_meter_pro_coordinator):
 
     with patch.object(entity, "async_write_ha_state"):
         await entity.async_select_option("pouring")
-        mock_meter_pro_coordinator.device.set_weather.assert_awaited_once_with(
+        mock_meter_pro_co2_coordinator.device.set_weather.assert_awaited_once_with(
             icon=MeterProWeatherIcon.POURING
         )
         assert entity.current_option == "pouring"
+
+
+async def test_display_source_select_reads_and_sets_profile_two(mock_meter_pro_coordinator):
+    """The display source select reads the decoded profile and preserves its icon."""
+    from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDisplaySource
+
+    entity = SwitchBotMeterProDisplaySourceSelect(mock_meter_pro_coordinator)
+    await entity._async_read_value()
+    assert entity.current_option == "local_weather"
+
+    with patch.object(entity, "async_write_ha_state"):
+        await entity.async_select_option("sensor")
+    mock_meter_pro_coordinator.device.set_display_source.assert_awaited_once_with(
+        slot=2, source=MeterProDisplaySource.SENSOR, outdoor_icon=True
+    )
 
 
 async def test_weather_temperature_humidity_numbers(mock_meter_pro_co2_coordinator):
@@ -326,6 +342,15 @@ async def test_select_setup_entry(mock_meter_pro_coordinator, mock_meter_pro_co2
     assert SwitchBotMeterProWeatherConditionSelect in types
     assert SwitchBotMeterProCO2BuzzerVolumeSelect in types
     assert SwitchBotMeterProCO2UpdateIntervalSelect in types
+
+
+async def test_regular_meter_pro_has_no_weather_select(mock_meter_pro_coordinator):
+    """The regular Meter Pro must not expose unsupported weather methods."""
+    added_entities = []
+    entry = MagicMock(runtime_data=mock_meter_pro_coordinator)
+    await async_setup_select(None, entry, added_entities.extend)
+
+    assert not any(isinstance(e, SwitchBotMeterProWeatherConditionSelect) for e in added_entities)
 
 
 # =========================================================================
@@ -485,7 +510,7 @@ async def test_button_setup_entry(mock_meter_pro_coordinator, mock_meter_pro_co2
 # Services Tests
 # =========================================================================
 
-async def test_meter_pro_set_weather_service(mock_meter_pro_coordinator):
+async def test_meter_pro_set_weather_service(mock_meter_pro_co2_coordinator):
     """Test meter_pro_set_weather service call."""
     call = MagicMock()
     call.data = {
@@ -494,19 +519,19 @@ async def test_meter_pro_set_weather_service(mock_meter_pro_coordinator):
     }
     call.hass = MagicMock()
 
-    mock_entry = MagicMock(runtime_data=mock_meter_pro_coordinator)
+    mock_entry = MagicMock(runtime_data=mock_meter_pro_co2_coordinator)
     with patch(
         "custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
         return_value=mock_entry,
     ):
         await async_meter_pro_set_weather(call)
-        mock_meter_pro_coordinator.device.set_weather.assert_awaited_once_with(
+        mock_meter_pro_co2_coordinator.device.set_weather.assert_awaited_once_with(
             icon=1, temperature_c=None, humidity=None
         )
 
 
 async def test_meter_pro_set_weather_service_temperature_humidity(
-    mock_meter_pro_coordinator,
+    mock_meter_pro_co2_coordinator,
 ):
     """Test meter_pro_set_weather passes temperature and humidity without an icon."""
     call = MagicMock()
@@ -517,19 +542,19 @@ async def test_meter_pro_set_weather_service_temperature_humidity(
     }
     call.hass = MagicMock()
 
-    mock_entry = MagicMock(runtime_data=mock_meter_pro_coordinator)
+    mock_entry = MagicMock(runtime_data=mock_meter_pro_co2_coordinator)
     with patch(
         "custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
         return_value=mock_entry,
     ):
         await async_meter_pro_set_weather(call)
-        mock_meter_pro_coordinator.device.set_weather.assert_awaited_once_with(
+        mock_meter_pro_co2_coordinator.device.set_weather.assert_awaited_once_with(
             icon=None, temperature_c=-3.5, humidity=87.0
         )
 
 
 async def test_meter_pro_set_weather_service_invalid_device():
-    """Test meter_pro_set_weather rejects devices that are not Meter Pro."""
+    """Test meter_pro_set_weather rejects devices without CO2 weather support."""
     call = MagicMock()
     call.data = {
         "device_id": "test_device_id",
@@ -537,7 +562,7 @@ async def test_meter_pro_set_weather_service_invalid_device():
     }
     call.hass = MagicMock()
 
-    non_meter_pro = MagicMock()  # Not a SwitchbotMeterPro
+    non_meter_pro = MagicMock()  # Not a supported Switchbot device
     mock_coord = MagicMock(device=non_meter_pro)
     mock_entry = MagicMock(runtime_data=mock_coord)
 
@@ -547,6 +572,24 @@ async def test_meter_pro_set_weather_service_invalid_device():
     ):
         with pytest.raises(ServiceValidationError):
             await async_meter_pro_set_weather(call)
+
+
+async def test_meter_pro_set_weather_service_rejects_regular_meter(
+    mock_meter_pro_coordinator,
+):
+    """Regular Meter Pro has no get_weather/set_weather library methods."""
+    call = MagicMock()
+    call.data = {"device_id": "test_device_id", "icon": "sunny"}
+    call.hass = MagicMock()
+    mock_entry = MagicMock(runtime_data=mock_meter_pro_coordinator)
+
+    with patch(
+        "custom_components.switchbot_enhanced.services._async_get_switchbot_entry_for_device_id",
+        return_value=mock_entry,
+    ):
+        with pytest.raises(ServiceValidationError):
+            await async_meter_pro_set_weather(call)
+    mock_meter_pro_coordinator.device.set_weather.assert_not_called()
 
 
 async def test_meter_pro_weather_icon_mappings():
@@ -670,5 +713,7 @@ async def test_usb_c_status_binary_sensor(mock_meter_pro_co2_coordinator):
     mock_meter_pro_co2_coordinator.device.get_power_status = AsyncMock(
         return_value={"plugged_in": False}
     )
+    # A real device's _override_state updates parsed_data after the read.
+    mock_meter_pro_co2_coordinator.device.parsed_data = {}
     await sensor._async_read_value()
     assert sensor.is_on is False

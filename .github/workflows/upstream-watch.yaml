@@ -24,8 +24,9 @@ jobs:
             -q '.[] | "- " + .sha[0:7] + " " + .commit.author.date[0:10] + " " + (.commit.message | split("\n")[0])')
           LIB_RELEASES=$(gh api "repos/sblibs/pySwitchbot/releases?per_page=5" \
             -q '.[] | "- " + .tag_name + " (" + .published_at[0:10] + ")"')
-          FORK_SHA=$(gh api "repos/mathismueller/pySwitchbot/branches/feature/meter-pro-co2" \
+          FORK_SHA=$(gh api "repos/RReverser/pySwitchbot/branches/meter-pro-co2-weather-unset" \
             -q '.commit.sha[0:7]')
+          VENDORED_SHA=$(sed -n 's|.*tree/\([0-9a-f]\{40\}\).*|\1|p' custom_components/switchbot_enhanced/_vendor/README.md)
           {
             echo "## Upstream status (auto-generated, weekly)"
             echo ""
@@ -39,8 +40,9 @@ jobs:
             echo ""
             echo "$LIB_RELEASES"
             echo ""
-            echo "Our fork branch HEAD: \`mathismueller/pySwitchbot@feature/meter-pro-co2\` = \`$FORK_SHA\`"
-            echo "(manifest pins a commit SHA — bump it to take new library code.)"
+            echo "Vendored source reference: \`RReverser/pySwitchbot@$VENDORED_SHA\`"
+            echo "Meter Pro library branch HEAD: \`RReverser/pySwitchbot@meter-pro-co2-weather-unset\` = \`$FORK_SHA\`"
+            echo "Review source differences before updating the vendored package; do not install PySwitchbot as a global requirement."
           } > /tmp/upstream-report.md
       - name: Open or update tracking issue
         env:
