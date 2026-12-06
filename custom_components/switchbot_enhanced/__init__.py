@@ -166,6 +166,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) ->
         switchbot_model,
         entry,
     )
+    await coordinator.load_slots()
     entry.async_on_unload(coordinator.async_start())
     if not await coordinator.async_wait_ready():
         raise ConfigEntryNotReady(
@@ -221,3 +222,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_unload_platforms_or_raise(
         entry, PLATFORMS_BY_TYPE[sensor_type]
     )
+    coordinator = entry.runtime_data
+    coordinator.unloading = True
+    async with coordinator.display_lock:
+        pass  # Drain any timer tick before HA sets up the replacement entry.

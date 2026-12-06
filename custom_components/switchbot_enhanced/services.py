@@ -19,6 +19,7 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, service
 
+from ._vendor.switchbot.devices.meter_pro import parse_history_chunk
 from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry
 
@@ -160,7 +161,7 @@ async def async_meter_pro_set_external_sensor_mac(call: ServiceCall) -> None:
                 coordinator.device._device = ble_device
 
     async with coordinator.display_lock:
-        coordinator.hidden_slots.pop(call.data.get(ATTR_SLOT, 1), None)
+        await coordinator.forget_slot(call.data.get(ATTR_SLOT, 1))
         await coordinator.device.set_external_sensor_mac(
             mac_address=mac_address,
             slot=slot,
@@ -183,14 +184,20 @@ async def async_meter_pro_set_display_source(call: ServiceCall) -> None:
     if source_str == "local_weather" and not isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="weather_not_supported_device")
     async with coordinator.display_lock:
-        coordinator.hidden_slots.pop(call.data.get(ATTR_SLOT, 1), None)
+        await coordinator.forget_slot(call.data.get(ATTR_SLOT, 1))
+        mac = call.data.get(ATTR_MAC_ADDRESS, "")
+        if source_str == "outdoor_meter" and not mac:
+            settings = await coordinator.device.get_device_settings()
+            mac = settings.get(f"external_sensor_mac_{call.data[ATTR_SLOT]}")
+            if not mac:
+                raise ServiceValidationError("Pair an Outdoor Meter or supply its MAC address")
         await coordinator.device.set_display_source(
             slot=call.data[ATTR_SLOT],
             source=SOURCE_MAP[source_str],
             outdoor_icon=call.data.get(
                 ATTR_OUTDOOR_ICON, source_str in ("outdoor_meter", "local_weather")
             ),
-            mac_address=call.data[ATTR_MAC_ADDRESS],
+            mac_address=mac,
         )
 
 
@@ -207,6 +214,34 @@ async def async_meter_pro_send_raw_command(call: ServiceCall) -> ServiceResponse
         )
     result = await coordinator.device._send_command(call.data[ATTR_COMMAND])
     return {"response": result.hex() if result is not None else None}
+
+
+async def async_read_history(call: ServiceCall) -> ServiceResponse:
+    """Preview a bounded batch without changing recorder data or device settings."""
+    entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
+    coordinator = entry.runtime_data
+    device = coordinator.device
+    if not isinstance(device, switchbot.SwitchbotMeterProCO2):
+        raise ServiceValidationError("History preview requires Meter Pro CO2")
+    async with coordinator.display_lock:
+        ble = bluetooth.async_ble_device_from_address(call.hass, coordinator.ble_device.address, connectable=True)
+        if not ble or coordinator.unloading:
+            raise ServiceValidationError("Device is unavailable")
+        device._device = ble
+        meta = await device.get_history_range()
+        count = min(call.data["limit"], meta["total_records"])
+        records = []
+        if count and (meta["step_seconds"] <= 0 or meta["start_time"] > meta["end_time"]):
+            raise ServiceValidationError("Invalid history range")
+        for index in range(0, count, 4):
+            size = min(4, count - index)
+            page = await device.get_history_page(index, size)
+            if len(page) not in (9, 18) or len(page) // 9 * 2 < size:
+                raise ServiceValidationError("Incomplete history page")
+            records.extend(parse_history_chunk(page, meta["start_time"], meta["step_seconds"], index)[:size])
+        if any(row["humidity"] > 100 or row["timestamp"] > meta["end_time"] for row in records):
+            raise ServiceValidationError("History data falls outside expected bounds")
+        return {"range": meta, "records": records}
 
 
 @callback
@@ -235,5 +270,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_SEND_RAW_COMMAND,
         async_meter_pro_send_raw_command,
         schema=SCHEMA_SEND_RAW_COMMAND_SERVICE,
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN, "meter_pro_read_history", async_read_history,
+        schema=vol.Schema({vol.Required(ATTR_DEVICE_ID): cv.string,
+                           vol.Optional("limit", default=16): vol.All(vol.Coerce(int), vol.Range(min=1, max=64))}),
         supports_response=SupportsResponse.ONLY,
     )

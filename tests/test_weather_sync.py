@@ -176,3 +176,46 @@ async def test_restore_respects_manual_sensor(mock_meter_pro_co2_coordinator):
     await WeatherSynchronizer(MagicMock(), coordinator)._async_restore_weather_slots(coordinator.device)
     coordinator.device.set_display_source.assert_not_awaited()
     assert not coordinator.hidden_slots
+
+
+async def test_clock_corrects_zone_without_drift(mock_meter_pro_co2_device):
+    now = dt = datetime.now(timezone.utc)
+    device = mock_meter_pro_co2_device
+    device.get_datetime_epoch.return_value = {"timestamp": int(now.timestamp()), "utc_offset_hours": -9}
+    with patch("custom_components.switchbot_enhanced.weather_sync.dt_util.as_local", return_value=dt):
+        await WeatherSynchronizer(MagicMock(), MagicMock())._async_sync_clock(device, now)
+    device.set_datetime.assert_awaited_once_with(int(now.timestamp()), 0, 0)
+
+
+async def test_unavailable_source_gets_grace_period(mock_meter_pro_co2_coordinator):
+    coordinator = mock_meter_pro_co2_coordinator
+    hass = MagicMock()
+    hass.state = CoreState.running
+    hass.states.get.return_value = None
+    sync = WeatherSynchronizer(hass, coordinator)
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address"):
+        await sync.async_update(sync.last_good + timedelta(minutes=179))
+    coordinator.device.set_display_source.assert_not_awaited()
+
+
+@pytest.mark.parametrize("page,valid", [(bytes.fromhex("961400961402000200"), True), (b"x", False)])
+async def test_history_partial_page(mock_meter_pro_co2_coordinator, page, valid):
+    from homeassistant.exceptions import ServiceValidationError
+    from custom_components.switchbot_enhanced import services
+
+    coord = mock_meter_pro_co2_coordinator
+    coord.device.get_history_range.return_value = {
+        "start_time": 100, "end_time": 100, "step_seconds": 60, "total_records": 1,
+    }
+    coord.device.get_history_page.return_value = page
+    call = SimpleNamespace(hass=MagicMock(), data={"device_id": "test", "limit": 16})
+    with patch.object(services, "_async_get_switchbot_entry_for_device_id", return_value=SimpleNamespace(runtime_data=coord)), patch.object(services.bluetooth, "async_ble_device_from_address"):
+        if valid:
+            rows = (await services.async_read_history(call))["records"]
+            assert len(rows) == 1
+            assert rows[0]["timestamp"] == 100
+            assert rows[0]["temperature"] == 22
+            assert rows[0]["co2"] == 512
+        else:
+            with pytest.raises(ServiceValidationError):
+                await services.async_read_history(call)
