@@ -1,0 +1,46 @@
+name: Publish v2.0.1
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-2.0.1.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: publish-2.0.1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v2.0.1
+      TESTED_SHA: bc9f5875b27d6e2fa65e8e1e68e301440562110a
+      FIX_BRANCH: fix/isolated-pyswitchbot
+      FIX_SHA: c74a1beeb66a3329908f00556a47d5bc2f1c0866
+    steps:
+      - name: Publish tested release and remove merged development branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/pulls/1" --jq .merged)" = true
+          test "$(gh api "repos/$repo/pulls/1" --jq .merge_commit_sha)" = "$TESTED_SHA"
+          version="$(gh api "repos/$repo/contents/custom_components/switchbot_enhanced/manifest.json?ref=$TESTED_SHA" --jq .content | base64 -d | jq -r .version)"
+          test "v$version" = "$TAG"
+          if ! gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$repo" --target "$TESTED_SHA" --title "v2.0.1 – Home Assistant Compatibility Fix" --notes "Isolates the enhanced PySwitchbot library from Home Assistant's official SwitchBot dependency. Retains direct weather and display-source controls. Updates Marketplace installation, automation and display restoration documentation. Python compatibility on Home Assistant 2026.12.0, Hassfest and Marketplace validation passed. Physical-device validation is still pending."
+          fi
+          branch_sha="$(gh api "repos/$repo/git/ref/heads/$FIX_BRANCH" --jq .object.sha 2>/dev/null || true)"
+          if [[ "$branch_sha" == "$FIX_SHA" ]]; then
+            gh api --method DELETE "repos/$repo/git/refs/heads/$FIX_BRANCH"
+          elif [[ -n "$branch_sha" ]]; then
+            echo "Branch has changed; refusing to delete it." >&2
+            exit 1
+          fi
