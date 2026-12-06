@@ -27,8 +27,9 @@ async def test_modified_preview_rejected():
     call = MagicMock(data={"preview_token": "previous"})
     call.hass.config.components = {"recorder"}
     with patch.object(services, "async_read_history", AsyncMock(return_value={"preview_token": "changed"})):
-        with pytest.raises(ServiceValidationError, match="changed"):
+        with pytest.raises(ServiceValidationError) as error:
             await services.async_import_history(call)
+    assert error.value.translation_key == "history_changed"
 
 
 async def test_duplicate_import_updates_same_sqlite_hours(tmp_path):

@@ -270,6 +270,54 @@
     },
     "value_error": {
       "message": "Switchbot device initialization failed because of incorrect configuration parameters: {error}"
+    },
+    "device_unavailable": {
+      "message": "Device is unavailable"
+    },
+    "usb_interval_unconfirmed": {
+      "message": "Meter did not confirm the USB interval"
+    },
+    "usb_interval_invalid": {
+      "message": "Enter a whole number of seconds between 1 and 65535"
+    },
+    "humidity_step": {
+      "message": "Use whole percentage points for humidity"
+    },
+    "outdoor_meter_pair": {
+      "message": "Pair an Outdoor Meter or supply its MAC address"
+    },
+    "unavailable_setting": {
+      "message": "This setting is unavailable on this model"
+    },
+    "co2_alarm_bounds": {
+      "message": "Use increasing boundaries in steps of 100 ppm"
+    },
+    "co2_alarm_model": {
+      "message": "CO2 alarms require Meter Pro CO2"
+    },
+    "history_model": {
+      "message": "History preview requires Meter Pro CO2"
+    },
+    "history_range": {
+      "message": "Invalid history range"
+    },
+    "history_incomplete": {
+      "message": "Incomplete history page"
+    },
+    "history_bounds": {
+      "message": "History data falls outside expected bounds"
+    },
+    "history_measurement": {
+      "message": "Unexpected history measurement; compare with the meter"
+    },
+    "history_recorder": {
+      "message": "Enable Recorder before importing statistics"
+    },
+    "history_changed": {
+      "message": "History changed; compare a fresh preview before importing"
+    },
+    "history_no_hour": {
+      "message": "This batch contains no complete past hour"
     }
   },
   "options": {
@@ -300,6 +348,212 @@
           "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually.",
           "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself."
         }
+      }
+    }
+  },
+  "services": {
+    "meter_pro_set_weather": {
+      "name": "Meter Pro: Set Weather",
+      "description": "Pushes the weather forecast icon, outdoor temperature and/or humidity to a SwitchBot Meter Pro CO2. The icon shows in the header; temperature and humidity show in a display slot whose source is local weather. Omitted fields keep their current values.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "icon": {
+          "name": "Weather icon"
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Outdoor temperature in °C."
+        },
+        "humidity": {
+          "name": "Humidity",
+          "description": "Outdoor relative humidity in %."
+        }
+      }
+    },
+    "meter_pro_set_external_sensor_mac": {
+      "name": "Meter Pro: Set External Sensor MAC",
+      "description": "Pairs an external sensor (e.g. SwitchBot Outdoor Meter or emulated ESP32 beacon) to the Meter Pro hardware display.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "mac_address": {
+          "name": "Sensor MAC address",
+          "description": "The BLE MAC address of the outdoor sensor (e.g. 'AA:BB:CC:DD:EE:FF', or '00:00:00:00:00:00' to clear)."
+        },
+        "slot": {
+          "name": "Display slot",
+          "description": "The profile slot (1 or 2). Slot 1 is the primary display slot."
+        },
+        "switch_display": {
+          "name": "Switch display source",
+          "description": "Automatically switch the LCD screen to OUT when pairing, or back to IN when clearing."
+        }
+      }
+    },
+    "meter_pro_set_display_source": {
+      "name": "Meter Pro: Set Display Source",
+      "description": "Sets where a Meter Pro CO2 display slot takes its temperature and humidity from, and its IN/OUT icon. The screen shows slot 2; the top button switches between the slots.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "slot": {
+          "name": "Display slot"
+        },
+        "source": {
+          "name": "Source"
+        },
+        "outdoor_icon": {
+          "name": "OUT icon",
+          "description": "Show OUT instead of IN. Defaults to OUT for local weather and Outdoor Meter, IN otherwise."
+        },
+        "mac_address": {
+          "name": "Sensor MAC address",
+          "description": "Only used with the Outdoor Meter source."
+        }
+      }
+    },
+    "meter_pro_send_raw_command": {
+      "name": "Meter Pro: Send Raw Command",
+      "description": "Sends a raw BLE command (hex, e.g. 570f690701) to a Meter Pro and returns its raw hex response. For protocol debugging.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "command": {
+          "name": "Command",
+          "description": "Raw command as hex."
+        }
+      }
+    },
+    "meter_pro_read_history": {
+      "name": "Preview Meter Pro CO2 history",
+      "description": "Read a batch from the device history range. Returns estimated Unix timestamps, temperature in °C, humidity in percent and CO2 in ppm.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "limit": {
+          "name": "Maximum records"
+        },
+        "offset": {
+          "name": "First record index"
+        }
+      }
+    },
+    "meter_pro_import_history": {
+      "name": "Import verified Meter Pro CO2 history",
+      "description": "Queue complete past hours as separate external Recorder statistics.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "limit": {
+          "name": "Maximum records"
+        },
+        "offset": {
+          "name": "First record index"
+        },
+        "preview_token": {
+          "name": "Token from the verified preview"
+        }
+      }
+    },
+    "meter_pro_set_co2_alarm": {
+      "name": "Configure Meter Pro CO2 alarm",
+      "description": "Set both alarm boundaries and choose when the device alerts.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "mode": {
+          "name": "Alarm mode"
+        },
+        "low_ppm": {
+          "name": "Lower limit"
+        },
+        "high_ppm": {
+          "name": "Upper limit"
+        }
+      }
+    },
+    "meter_pro_set_usb_interval": {
+      "name": "Set USB-powered CO2 measurement interval",
+      "description": "Set the interval in seconds and read it back.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "seconds": {
+          "name": "Seconds"
+        }
+      }
+    },
+    "meter_pro_set_climate_alarm": {
+      "name": "Configure temperature or humidity alarm",
+      "description": "Set one alarm in Celsius or percent while preserving the other channel.",
+      "fields": {
+        "device_id": {
+          "name": "Device"
+        },
+        "channel": {
+          "name": "Measurement"
+        },
+        "mode": {
+          "name": "Alarm mode"
+        },
+        "low": {
+          "name": "Lower limit"
+        },
+        "high": {
+          "name": "Upper limit"
+        }
+      }
+    }
+  },
+  "selector": {
+    "weather_icon": {
+      "options": {
+        "sunny": "Sunny",
+        "partly_cloudy": "Partly cloudy",
+        "cloudy": "Cloudy",
+        "rainy": "Rainy",
+        "pouring": "Pouring",
+        "heavy_rain": "Heavy rain",
+        "snowy": "Snowy",
+        "light_snow": "Light snow",
+        "heavy_snow": "Heavy snow",
+        "none": "No icon"
+      }
+    },
+    "display_slot": {
+      "options": {
+        "1": "Slot 1",
+        "2": "Slot 2"
+      }
+    },
+    "display_source": {
+      "options": {
+        "none": "None",
+        "sensor": "Device sensor",
+        "local_weather": "Local weather",
+        "outdoor_meter": "SwitchBot Outdoor Meter"
+      }
+    },
+    "alarm_mode": {
+      "options": {
+        "off": "Off",
+        "inside": "Inside the range",
+        "outside": "Outside the range"
+      }
+    },
+    "alarm_channel": {
+      "options": {
+        "temperature": "Temperature",
+        "humidity": "Humidity"
       }
     }
   }

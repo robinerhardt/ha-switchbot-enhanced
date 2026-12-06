@@ -22,8 +22,10 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotConnectionPolledEntity, exception_handler
 
@@ -114,7 +116,7 @@ class _ComfortLimitNumber(SwitchbotConnectionPolledEntity, NumberEntity):
         async with self.coordinator.display_lock:
             limits = await self._device.get_comfortlevel()
             if self.field in ("dry", "wet") and value != int(value):
-                raise ValueError("Use whole percentage points for humidity")
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="humidity_step")
             limits[self.field] = int(value) if self.field in ("dry", "wet") else value
             await self._device.set_comfortlevel(**limits)
         self._attr_native_value = value
@@ -451,10 +453,10 @@ class USBIntervalNumber(SwitchbotConnectionPolledEntity, NumberEntity):
     @exception_handler
     async def async_set_native_value(self, value):
         if not 1 <= value <= 65535 or value != int(value):
-            raise ValueError("Enter a whole number of seconds between 1 and 65535")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="usb_interval_invalid")
         async with self.coordinator.display_lock:
             await self._device.set_co2_update_interval_plugged(int(value))
             await self._async_read_value()
         self.async_write_ha_state()
         if self._attr_native_value != value:
-            raise ValueError("Meter did not confirm the USB interval")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="usb_interval_unconfirmed")

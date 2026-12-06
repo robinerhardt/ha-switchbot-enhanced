@@ -1,0 +1,560 @@
+{
+  "config": {
+    "abort": {
+      "already_configured_device": "Das Gerät ist bereits eingerichtet.",
+      "api_error": "Fehler bei der Kommunikation mit der SwitchBot-API: {error_detail}",
+      "no_devices_found": "Keine unterstützten SwitchBot-Geräte in Reichweite gefunden. Prüfe, ob dein Bluetooth-Adapter oder Proxy aktiv scannt. Die Geräte lassen sich beim passiven Scannen nicht erkennen. Nach der Einrichtung kannst du den aktiven Scan wieder deaktivieren. In den Bluetooth-Diagnosedaten kannst du anhand der MAC-Adresse prüfen, ob das Gerät in Reichweite ist.",
+      "switchbot_unsupported_type": "Dieser SwitchBot-Gerätetyp wird nicht unterstützt.",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "error": {
+      "auth_failed": "Anmeldung fehlgeschlagen: {error_detail}",
+      "encryption_key_invalid": "Schlüssel-ID oder Verschlüsselungsschlüssel ist ungültig.",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "flow_title": "{name} ({address})",
+    "step": {
+      "cloud_login": {
+        "data": {
+          "password": "Passwort",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "password": "Passwort deines SwitchBot-Kontos",
+          "username": "Benutzername deines SwitchBot-Kontos"
+        },
+        "description": "Gib deinen Benutzernamen und dein Passwort für die SwitchBot-App ein. Die Daten werden nur zum Abrufen der Geräteinformationen für die automatische Erkennung verwendet und nicht gespeichert. Groß- und Kleinschreibung wird berücksichtigt."
+      },
+      "confirm": {
+        "description": "Möchtest du {name} einrichten?"
+      },
+      "encrypted_auth": {
+        "data": {
+          "password": "Passwort",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "password": "Passwort deines SwitchBot-Kontos",
+          "username": "Benutzername deines SwitchBot-Kontos"
+        },
+        "description": "Gib deinen Benutzernamen und dein Passwort für die SwitchBot-App ein. Die Daten werden nur zum Abrufen des Verschlüsselungsschlüssels verwendet und nicht gespeichert. Groß- und Kleinschreibung wird berücksichtigt."
+      },
+      "encrypted_choose_method": {
+        "description": "Für ein verschlüsseltes SwitchBot-Gerät kannst du die Schlüssel-ID und den Verschlüsselungsschlüssel selbst eingeben oder beides aus deinem SwitchBot-Konto importieren.",
+        "menu_options": {
+          "encrypted_auth": "SwitchBot-Konto (empfohlen)",
+          "encrypted_key": "Verschlüsselungsschlüssel manuell eingeben"
+        }
+      },
+      "encrypted_key": {
+        "data": {
+          "encryption_key": "Verschlüsselungsschlüssel",
+          "key_id": "Schlüssel-ID"
+        },
+        "data_description": {
+          "encryption_key": "Verschlüsselungsschlüssel des Geräts",
+          "key_id": "ID des Verschlüsselungsschlüssels"
+        },
+        "description": "Das Gerät {name} benötigt einen Verschlüsselungsschlüssel. In der Dokumentation steht, wie du ihn erhältst."
+      },
+      "password": {
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Passwort für den Zugriff auf das Bot-Gerät"
+        },
+        "description": "Das Gerät {name} benötigt ein Passwort."
+      },
+      "select_device": {
+        "data": {
+          "address": "MAC-Adresse"
+        },
+        "data_description": {
+          "address": "Bluetooth-MAC-Adresse deines SwitchBot-Geräts"
+        }
+      },
+      "user": {
+        "description": "Mindestens ein Bluetooth-Adapter scannt passiv und erkennt möglicherweise nicht alle SwitchBot-Geräte. Möchtest du dich bei SwitchBot anmelden, damit Home Assistant die Geräteinformationen für die automatische Erkennung abrufen kann? Wenn du unsicher bist, melde dich an.",
+        "menu_options": {
+          "cloud_login": "Bei SwitchBot anmelden",
+          "select_device": "Ohne Anmeldung fortfahren"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active_alarm": {
+        "name": "Gerätealarm aktiv"
+      },
+      "usb_c_status": {
+        "name": "USB-C-Stromversorgung"
+      }
+    },
+    "button": {
+      "force_co2_measurement": {
+        "name": "CO₂-Messwert aktualisieren"
+      },
+      "refresh_measurements": {
+        "name": "Temperatur und Luftfeuchte aktualisieren"
+      },
+      "silence_alarm": {
+        "name": "Alarm stummschalten"
+      },
+      "calibrate_co2": {
+        "name": "CO₂-Sensor kalibrieren"
+      },
+      "sync_datetime": {
+        "name": "Datum und Uhrzeit synchronisieren"
+      }
+    },
+    "number": {
+      "co2_threshold_good": {
+        "name": "CO₂-Luftqualität: Grenze zwischen Gut und Mäßig"
+      },
+      "co2_threshold_moderate": {
+        "name": "CO₂-Luftqualität: Grenze zwischen Mäßig und Schlecht"
+      },
+      "comfort_cold": {
+        "name": "Komforttemperatur: Untergrenze"
+      },
+      "comfort_dry": {
+        "name": "Komfortfeuchte: Untergrenze"
+      },
+      "comfort_hot": {
+        "name": "Komforttemperatur: Obergrenze"
+      },
+      "comfort_wet": {
+        "name": "Komfortfeuchte: Obergrenze"
+      },
+      "display_time_offset": {
+        "name": "Zeitversatz der Anzeige"
+      },
+      "humidity_offset": {
+        "name": "Kalibrierkorrektur der Luftfeuchte"
+      },
+      "temperature_offset": {
+        "name": "Kalibrierkorrektur der Temperatur"
+      },
+      "weather_humidity": {
+        "name": "Luftfeuchte aus Wetterdaten"
+      },
+      "weather_temperature": {
+        "name": "Temperatur aus Wetterdaten"
+      },
+      "usb_interval_seconds": {
+        "name": "CO₂-Messintervall (USB)"
+      }
+    },
+    "select": {
+      "buzzer_volume": {
+        "name": "Alarmlautstärke",
+        "state": {
+          "high": "Laut",
+          "low": "Leise",
+          "medium": "Mittel"
+        }
+      },
+      "co2_update_interval": {
+        "name": "CO₂-Messintervall (Batterie)",
+        "state": {
+          "10m": "10 Minuten",
+          "30m": "30 Minuten",
+          "5m": "5 Minuten"
+        }
+      },
+      "temperature_update_interval": {
+        "name": "Messintervall für Temperatur und Luftfeuchte",
+        "state": {
+          "10m": "10 Minuten",
+          "30m": "30 Minuten",
+          "5m": "5 Minuten"
+        }
+      },
+      "date_format": {
+        "name": "Datumsformat",
+        "state": {
+          "dd_mm": "Tag/Monat (TT/MM)",
+          "mm_dd": "Monat/Tag (MM/TT)"
+        }
+      },
+      "display_source": {
+        "name": "Datenquelle der unteren Anzeige",
+        "state": {
+          "local_weather": "Wetter aus Home Assistant",
+          "none": "Ausblenden",
+          "outdoor_meter": "Gekoppelter Außensensor",
+          "sensor": "Eigene Messwerte"
+        }
+      },
+      "weather_condition": {
+        "name": "Wetterzustand",
+        "state": {
+          "cloudy": "Bewölkt",
+          "heavy_snow": "Starker Schneefall",
+          "none": "Kein Symbol",
+          "partly_cloudy": "Teilweise bewölkt",
+          "pouring": "Starkregen",
+          "rainy": "Regen",
+          "snowy": "Schneefall",
+          "sunny": "Sonnig"
+        }
+      },
+      "time_format": {
+        "name": "Uhrzeitformat",
+        "state": {
+          "12h": "12 Stunden (AM/PM)",
+          "24h": "24 Stunden"
+        }
+      },
+      "top_button_mode": {
+        "name": "Funktion der oberen Taste",
+        "state": {
+          "refresh": "Nur Messwerte aktualisieren",
+          "unit": "Temperatureinheit wechseln",
+          "source": "Anzeigequelle wechseln"
+        }
+      }
+    },
+    "sensor": {
+      "usb_measurement_interval": {
+        "name": "USB-CO₂-Messintervall"
+      },
+      "report_threshold": {
+        "name": "CO₂-Meldeschwelle"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "bluetooth_signal": {
+        "name": "Bluetooth-Signalstärke"
+      }
+    },
+    "switch": {
+      "battery_indicator": {
+        "name": "Batteriesymbol"
+      },
+      "display_data_source": {
+        "name": "OUT-Symbol anzeigen"
+      },
+      "button_toggle_unit": {
+        "name": "Obere Taste: °C/°F wechseln"
+      },
+      "button_toggle_data_source": {
+        "name": "Obere Taste: Anzeigequelle wechseln"
+      },
+      "buzzer_sound": {
+        "name": "Alarmton"
+      }
+    }
+  },
+  "exceptions": {
+    "advertising_state_error": {
+      "message": "Das Gerät mit der Adresse {address} sendet keine Zustandsdaten."
+    },
+    "device_not_found_error": {
+      "message": "SwitchBot {sensor_type} mit der Adresse {address} wurde nicht gefunden. Grund: {reason}"
+    },
+    "device_without_config_entry": {
+      "message": "Die Geräte-ID {device_id} ist keinem Integrationseintrag zugeordnet."
+    },
+    "not_meter_pro_device": {
+      "message": "Diese Aktion ist nur für SwitchBot Meter Pro und Meter Pro CO₂ verfügbar."
+    },
+    "weather_not_supported_device": {
+      "message": "Die aktuell gebündelte Bibliothek unterstützt Wetterübertragungen nur beim Meter Pro CO₂."
+    },
+    "operation_error": {
+      "message": "Fehler beim Ausführen der Aktion: {error}"
+    },
+    "value_error": {
+      "message": "Das SwitchBot-Gerät konnte wegen ungültiger Einstellungen nicht initialisiert werden. Grund: {error}"
+    },
+    "device_unavailable": {
+      "message": "Das Gerät ist nicht verfügbar."
+    },
+    "usb_interval_unconfirmed": {
+      "message": "Das Gerät hat das USB-Messintervall nicht bestätigt."
+    },
+    "usb_interval_invalid": {
+      "message": "Gib eine ganze Zahl zwischen 1 und 65535 Sekunden ein."
+    },
+    "humidity_step": {
+      "message": "Gib die Luftfeuchte in ganzen Prozentpunkten ein."
+    },
+    "outdoor_meter_pair": {
+      "message": "Kopple einen Außensensor oder gib dessen Bluetooth-MAC-Adresse an."
+    },
+    "unavailable_setting": {
+      "message": "Diese Einstellung ist bei diesem Modell nicht verfügbar."
+    },
+    "co2_alarm_bounds": {
+      "message": "Wähle aufsteigende Grenzwerte in Schritten von 100 ppm."
+    },
+    "co2_alarm_model": {
+      "message": "CO₂-Alarme sind nur beim Meter Pro CO₂ verfügbar."
+    },
+    "history_model": {
+      "message": "Die Verlaufsvorschau ist nur beim Meter Pro CO₂ verfügbar."
+    },
+    "history_range": {
+      "message": "Der Zeitraum des Geräteverlaufs ist ungültig."
+    },
+    "history_incomplete": {
+      "message": "Das Gerät hat einen unvollständigen Verlaufsabschnitt geliefert."
+    },
+    "history_bounds": {
+      "message": "Die Verlaufsdaten liegen außerhalb des erwarteten Bereichs."
+    },
+    "history_measurement": {
+      "message": "Ein Messwert ist unerwartet. Vergleiche ihn mit dem Gerät."
+    },
+    "history_recorder": {
+      "message": "Aktiviere Recorder, bevor du Statistiken importierst."
+    },
+    "history_changed": {
+      "message": "Der Verlauf hat sich geändert. Prüfe vor dem Import eine neue Vorschau."
+    },
+    "history_no_hour": {
+      "message": "Dieser Abschnitt enthält keine vollständige vergangene Stunde."
+    }
+  },
+  "options": {
+    "error": {
+      "weather_entity_required": "Wähle eine Wetter-Entität oder schalte die automatische Wetterübertragung aus."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "retry_count": "Anzahl der Wiederholungsversuche",
+          "weather_sync_enabled": "Wetter automatisch übertragen",
+          "weather_entity": "Wetter-Entität",
+          "weather_update_interval": "Wetterintervall (Minuten)",
+          "weather_stale_after": "Wetter nach dieser Zeit ausblenden (Minuten)",
+          "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
+          "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
+          "weather_restore_source": "Wetteranzeige bei neuen Daten wiederherstellen",
+          "weather_show_on_display": "Wetter unten am Gerät anzeigen"
+        },
+        "data_description": {
+          "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
+          "weather_sync_enabled": "Überträgt Werte beim Start der Integration und danach regelmäßig. Wähle die Quelle der unteren Anzeige separat oder aktiviere die Anzeigeoption unten.",
+          "weather_entity": "Verwendet den aktuellen Wetterzustand und die Messwerte dieser Home-Assistant-Entität.",
+          "weather_update_interval": "Minuten zwischen zwei Übertragungen. Standardwert: 60.",
+          "weather_stale_after": "Ohne frische Wetterdaten blendet Home Assistant die Wetteranzeige nach dieser Zeit aus, sobald das Gerät per Bluetooth erreichbar ist. Standardwert: 180.",
+          "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
+          "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
+          "weather_restore_source": "Erlaubt, dass ausgeblendete Bereiche bei frischen Daten wieder Wetter anzeigen. Ist die Option aus, bleiben diese Bereiche ausgeblendet, bis du die Quelle manuell änderst.",
+          "weather_show_on_display": "Schaltet die untere Anzeige beim Einrichten nach der ersten erfolgreichen Übertragung auf Wetter um. Die bisherige Quelle wird ersetzt. Lass die Option aus, wenn du die Quelle selbst auswählen möchtest."
+        }
+      }
+    }
+  },
+  "services": {
+    "meter_pro_set_weather": {
+      "name": "Wetterdaten an das Meter Pro senden",
+      "description": "Überträgt Wettersymbol, Außentemperatur oder relative Luftfeuchte an das Meter Pro CO₂. Nicht angegebene Werte bleiben erhalten.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "icon": {
+          "name": "Wettersymbol"
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Außentemperatur in °C."
+        },
+        "humidity": {
+          "name": "Luftfeuchte",
+          "description": "Relative Außenluftfeuchte in Prozent."
+        }
+      }
+    },
+    "meter_pro_set_external_sensor_mac": {
+      "name": "Außensensor koppeln",
+      "description": "Ordnet der Anzeige einen externen SwitchBot-Sensor oder einen emulierten ESP32-Sender zu.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "mac_address": {
+          "name": "MAC-Adresse des Sensors",
+          "description": "Bluetooth-MAC-Adresse des Außensensors. Gib zum Entfernen der Kopplung 00:00:00:00:00:00 ein."
+        },
+        "slot": {
+          "name": "Anzeigebereich",
+          "description": "Wähle Anzeigebereich 1 oder 2."
+        },
+        "switch_display": {
+          "name": "Anzeigequelle wechseln",
+          "description": "Wechselt beim Koppeln auf den Außensensor und beim Entfernen zurück zur internen Quelle."
+        }
+      }
+    },
+    "meter_pro_set_display_source": {
+      "name": "Datenquelle der Anzeige einstellen",
+      "description": "Legt je Anzeigebereich die Quelle für Temperatur und Luftfeuchte und das IN/OUT-Symbol fest.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "slot": {
+          "name": "Anzeigebereich"
+        },
+        "source": {
+          "name": "Datenquelle"
+        },
+        "outdoor_icon": {
+          "name": "OUT-Symbol",
+          "description": "Zeigt OUT statt IN. Bei Wetter und Außensensor ist OUT voreingestellt."
+        },
+        "mac_address": {
+          "name": "MAC-Adresse des Sensors",
+          "description": "Nur für die Quelle „Gekoppelter Außensensor“."
+        }
+      }
+    },
+    "meter_pro_send_raw_command": {
+      "name": "Bluetooth-Rohbefehl senden",
+      "description": "Sendet einen hexadezimalen Bluetooth-Befehl und gibt die Antwort als Hexwert zurück. Für die Protokolldiagnose.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "command": {
+          "name": "Befehl",
+          "description": "Bluetooth-Befehl als Hexwert."
+        }
+      }
+    },
+    "meter_pro_read_history": {
+      "name": "CO₂-Geräteverlauf ansehen",
+      "description": "Liest einen Ausschnitt aus dem Geräteverlauf mit geschätzten Unix-Zeitstempeln, Temperatur in °C, relativer Luftfeuchte in Prozent und CO₂ in ppm.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "limit": {
+          "name": "Maximale Anzahl an Datensätzen"
+        },
+        "offset": {
+          "name": "Index des ersten Datensatzes"
+        }
+      }
+    },
+    "meter_pro_import_history": {
+      "name": "Geprüften CO₂-Geräteverlauf importieren",
+      "description": "Reiht vollständige vergangene Stunden als separate externe Recorder-Statistiken ein.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "limit": {
+          "name": "Maximale Anzahl an Datensätzen"
+        },
+        "offset": {
+          "name": "Index des ersten Datensatzes"
+        },
+        "preview_token": {
+          "name": "Token aus der geprüften Vorschau"
+        }
+      }
+    },
+    "meter_pro_set_co2_alarm": {
+      "name": "CO₂-Alarm konfigurieren",
+      "description": "Legt beide Grenzen und den Auslösemodus für den CO₂-Alarm fest.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "mode": {
+          "name": "Alarmmodus"
+        },
+        "low_ppm": {
+          "name": "Untergrenze"
+        },
+        "high_ppm": {
+          "name": "Obergrenze"
+        }
+      }
+    },
+    "meter_pro_set_usb_interval": {
+      "name": "CO₂-Messintervall bei USB-Stromversorgung einstellen",
+      "description": "Speichert das Intervall in Sekunden und liest es zur Bestätigung zurück.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "seconds": {
+          "name": "Sekunden"
+        }
+      }
+    },
+    "meter_pro_set_climate_alarm": {
+      "name": "Temperatur- oder Feuchtealarm konfigurieren",
+      "description": "Legt den Alarm für Temperatur in Grad Celsius oder relative Luftfeuchte in Prozent fest. Die jeweils andere Einstellung bleibt erhalten.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät"
+        },
+        "channel": {
+          "name": "Messgröße"
+        },
+        "mode": {
+          "name": "Alarmmodus"
+        },
+        "low": {
+          "name": "Untergrenze"
+        },
+        "high": {
+          "name": "Obergrenze"
+        }
+      }
+    }
+  },
+  "selector": {
+    "weather_icon": {
+      "options": {
+        "sunny": "Sonnig",
+        "partly_cloudy": "Teilweise bewölkt",
+        "cloudy": "Bewölkt",
+        "rainy": "Regen",
+        "pouring": "Starkregen",
+        "heavy_rain": "Heftiger Regen",
+        "snowy": "Schneefall",
+        "light_snow": "Leichter Schneefall",
+        "heavy_snow": "Starker Schneefall",
+        "none": "Kein Symbol"
+      }
+    },
+    "display_slot": {
+      "options": {
+        "1": "Anzeigebereich 1",
+        "2": "Anzeigebereich 2"
+      }
+    },
+    "display_source": {
+      "options": {
+        "none": "Ausblenden",
+        "sensor": "Eigene Messwerte",
+        "local_weather": "Wetter aus Home Assistant",
+        "outdoor_meter": "SwitchBot-Außensensor"
+      }
+    },
+    "alarm_mode": {
+      "options": {
+        "off": "Aus",
+        "inside": "Innerhalb des Bereichs",
+        "outside": "Außerhalb des Bereichs"
+      }
+    },
+    "alarm_channel": {
+      "options": {
+        "temperature": "Temperatur",
+        "humidity": "Luftfeuchte"
+      }
+    }
+  }
+}

@@ -133,7 +133,7 @@ async def async_meter_pro_set_weather(call: ServiceCall) -> None:
             call.hass, coordinator.ble_device.address, connectable=True
         )
         if ble_device is None or coordinator.unloading:
-            raise ServiceValidationError("Device is unavailable")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_unavailable")
         coordinator.device._device = ble_device
         await coordinator.device.set_weather(
             icon=ICON_MAP[icon_str] if icon_str is not None else None,
@@ -194,7 +194,7 @@ async def async_meter_pro_set_display_source(call: ServiceCall) -> None:
             settings = await coordinator.device.get_device_settings()
             mac = settings.get(f"external_sensor_mac_{call.data[ATTR_SLOT]}")
             if not mac:
-                raise ServiceValidationError("Pair an Outdoor Meter or supply its MAC address")
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="outdoor_meter_pair")
         await coordinator.device.set_display_source(
             slot=call.data[ATTR_SLOT],
             source=SOURCE_MAP[source_str],
@@ -226,13 +226,13 @@ async def _connected_meter(call, model):
     entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
     coordinator = entry.runtime_data
     if not isinstance(coordinator.device, model):
-        raise ServiceValidationError("This setting is unavailable on this model")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unavailable_setting")
     async with coordinator.display_lock:
         ble = bluetooth.async_ble_device_from_address(
             call.hass, coordinator.ble_device.address, connectable=True
         )
         if not ble or coordinator.unloading:
-            raise ServiceValidationError("Device is unavailable")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_unavailable")
         coordinator.device._device = ble
         yield coordinator.device
 
@@ -243,7 +243,7 @@ async def async_set_usb_interval(call: ServiceCall) -> None:
     async with _connected_meter(call, switchbot.SwitchbotMeterProCO2) as device:
         await device.set_co2_update_interval_plugged(seconds)
         if await device.get_co2_update_interval_plugged() != seconds:
-            raise ServiceValidationError("Meter did not confirm the USB interval")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="usb_interval_unconfirmed")
 
 
 async def async_set_climate_alarm(call: ServiceCall) -> None:
@@ -262,18 +262,18 @@ async def async_set_co2_alarm(call: ServiceCall) -> None:
     low = call.data["low_ppm"]
     high = call.data["high_ppm"]
     if low >= high or low % 100 or high % 100:
-        raise ServiceValidationError("Use increasing boundaries in steps of 100 ppm")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="co2_alarm_bounds")
     entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
     coordinator = entry.runtime_data
     device = coordinator.device
     if not isinstance(device, switchbot.SwitchbotMeterProCO2):
-        raise ServiceValidationError("CO2 alarms require Meter Pro CO2")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="co2_alarm_model")
     async with coordinator.display_lock:
         ble = bluetooth.async_ble_device_from_address(
             call.hass, coordinator.ble_device.address, connectable=True
         )
         if not ble or coordinator.unloading:
-            raise ServiceValidationError("Device is unavailable")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_unavailable")
         device._device = ble
         mode = call.data["mode"]
         await device.set_alert_co2(
@@ -287,26 +287,26 @@ async def async_read_history(call: ServiceCall) -> ServiceResponse:
     coordinator = entry.runtime_data
     device = coordinator.device
     if not isinstance(device, switchbot.SwitchbotMeterProCO2):
-        raise ServiceValidationError("History preview requires Meter Pro CO2")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_model")
     async with coordinator.display_lock:
         ble = bluetooth.async_ble_device_from_address(call.hass, coordinator.ble_device.address, connectable=True)
         if not ble or coordinator.unloading:
-            raise ServiceValidationError("Device is unavailable")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_unavailable")
         device._device = ble
         meta = await device.get_history_range()
         offset = call.data.get("offset", 0)
         count = max(0, min(call.data["limit"], meta["total_records"] - offset, 65536 - offset))
         records = []
         if count and (meta["step_seconds"] <= 0 or meta["start_time"] > meta["end_time"]):
-            raise ServiceValidationError("Invalid history range")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_range")
         for index in range(offset, offset + count, 4):
             size = min(4, offset + count - index)
             page = await device.get_history_page(index, size)
             if len(page) not in (9, 18) or len(page) // 9 * 2 < size:
-                raise ServiceValidationError("Incomplete history page")
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_incomplete")
             records.extend(parse_history_chunk(page, meta["start_time"], meta["step_seconds"], index)[:size])
         if any(row["humidity"] > 100 or row["timestamp"] > meta["end_time"] for row in records):
-            raise ServiceValidationError("History data falls outside expected bounds")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_bounds")
         payload = [call.data[ATTR_DEVICE_ID], meta["step_seconds"], records]
         token = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         return {"range": meta, "records": records, "preview_token": token}
@@ -328,7 +328,7 @@ def _complete_history_hours(records, step, now):
             continue
         if any(not (-20 <= row["temperature"] <= 80 and 0 <= row["humidity"] <= 100
                     and 400 <= row["co2"] <= 9999) for row in rows):
-            raise ServiceValidationError("Unexpected history measurement; compare with the meter")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_measurement")
         hours.append((datetime.fromtimestamp(hour, UTC), rows))
     return hours
 
@@ -336,15 +336,15 @@ def _complete_history_hours(records, step, now):
 async def async_import_history(call: ServiceCall) -> ServiceResponse:
     """Queue external statistics for a batch previously verified by the caller."""
     if "recorder" not in call.hass.config.components:
-        raise ServiceValidationError("Enable Recorder before importing statistics")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_recorder")
     preview = await async_read_history(call)
     if preview["preview_token"] != call.data["preview_token"]:
-        raise ServiceValidationError("History changed; compare a fresh preview before importing")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_changed")
     hours = _complete_history_hours(
         preview["records"], preview["range"]["step_seconds"], datetime.now(UTC).timestamp()
     )
     if not hours:
-        raise ServiceValidationError("This batch contains no complete past hour")
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="history_no_hour")
     from homeassistant.components.recorder.models import StatisticMeanType
     from homeassistant.components.recorder.statistics import async_add_external_statistics
 
