@@ -54,8 +54,6 @@ from custom_components.switchbot_enhanced.services import (
 )
 from custom_components.switchbot_enhanced.switch import (
     SwitchBotMeterProBatteryIndicatorSwitch,
-    SwitchBotMeterProButtonToggleDataSourceSwitch,
-    SwitchBotMeterProButtonToggleUnitSwitch,
     SwitchBotMeterProCO2BuzzerSoundSwitch,
     SwitchBotMeterProDisplayDataSourceSwitch,
     async_setup_entry as async_setup_switch,
@@ -140,23 +138,19 @@ async def test_switch_setup_entry(mock_meter_pro_coordinator, mock_meter_pro_co2
     added_entities = []
     callback = lambda entities: added_entities.extend(entities)
 
-    # Meter Pro (non-CO2): should add battery indicator, display data source, and button switches
+    # Meter Pro (non-CO2): should add battery indicator, display data source
     entry = MagicMock(runtime_data=mock_meter_pro_coordinator)
-    await async_setup_switch(None, entry, callback)
+    await async_setup_switch(MagicMock(), entry, callback)
     assert any(isinstance(e, SwitchBotMeterProBatteryIndicatorSwitch) for e in added_entities)
     assert any(isinstance(e, SwitchBotMeterProDisplayDataSourceSwitch) for e in added_entities)
-    assert any(isinstance(e, SwitchBotMeterProButtonToggleUnitSwitch) for e in added_entities)
-    assert any(isinstance(e, SwitchBotMeterProButtonToggleDataSourceSwitch) for e in added_entities)
     assert not any(isinstance(e, SwitchBotMeterProCO2BuzzerSoundSwitch) for e in added_entities)
 
-    # Meter Pro CO2: should add battery indicator, display data source, button switches, and buzzer sound
+    # Meter Pro CO2: should add battery indicator, display data source, and buzzer sound
     added_entities.clear()
     entry = MagicMock(runtime_data=mock_meter_pro_co2_coordinator)
-    await async_setup_switch(None, entry, callback)
+    await async_setup_switch(MagicMock(), entry, callback)
     assert any(isinstance(e, SwitchBotMeterProBatteryIndicatorSwitch) for e in added_entities)
     assert any(isinstance(e, SwitchBotMeterProDisplayDataSourceSwitch) for e in added_entities)
-    assert any(isinstance(e, SwitchBotMeterProButtonToggleUnitSwitch) for e in added_entities)
-    assert any(isinstance(e, SwitchBotMeterProButtonToggleDataSourceSwitch) for e in added_entities)
     assert any(isinstance(e, SwitchBotMeterProCO2BuzzerSoundSwitch) for e in added_entities)
 
 
@@ -199,28 +193,20 @@ async def test_date_format_select(mock_meter_pro_coordinator):
         assert entity.current_option == "mm_dd"
 
 
-async def test_button_toggle_switches(mock_meter_pro_coordinator):
-    """Test button toggle switches."""
-    unit_switch = SwitchBotMeterProButtonToggleUnitSwitch(mock_meter_pro_coordinator)
-    source_switch = SwitchBotMeterProButtonToggleDataSourceSwitch(mock_meter_pro_coordinator)
+@pytest.mark.parametrize(("option", "unit", "source"), [
+    ("refresh", False, False), ("unit", True, False), ("source", False, True),
+])
+async def test_top_button_mode(mock_meter_pro_coordinator, option, unit, source):
+    from custom_components.switchbot_enhanced.select import TopButtonModeSelect
 
-    await unit_switch._async_read_value()
-    mock_meter_pro_coordinator.device.get_button_function.assert_awaited_once()
-
-    await source_switch._async_read_value()
-
-    device = mock_meter_pro_coordinator.device
-    for entity, field in [(unit_switch, "change_unit"), (source_switch, "change_data_source")]:
-        with patch.object(entity, "async_write_ha_state"):
-            device.get_button_function.return_value = {
-                "change_unit": field == "change_unit", "change_data_source": field == "change_data_source",
-            }
-            await entity.async_turn_on()
-            device.set_button_function.assert_awaited_with(**device.get_button_function.return_value)
-            assert entity.is_on
-            device.get_button_function.return_value = {"change_unit": False, "change_data_source": False}
-            await entity.async_turn_off()
-            assert not entity.is_on
+    coord = mock_meter_pro_coordinator
+    device = coord.device
+    device.get_button_function.return_value = {"change_unit": unit, "change_data_source": source}
+    entity = TopButtonModeSelect(coord)
+    with patch.object(entity, "async_write_ha_state"):
+        await entity.async_select_option(option)
+    device.set_button_function.assert_awaited_once_with(change_unit=unit, change_data_source=source)
+    assert entity.current_option == option
 
 
 async def test_buzzer_volume_select(mock_meter_pro_co2_coordinator):
@@ -662,8 +648,6 @@ async def test_entity_registry_enabled_default_rules(mock_meter_pro_co2_coordina
     assert SwitchBotMeterProHumidityOffsetNumber(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProCO2TimeFormatSelect(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProDateFormatSelect(coord).entity_registry_enabled_default is True
-    assert SwitchBotMeterProButtonToggleUnitSwitch(coord).entity_registry_enabled_default is True
-    assert SwitchBotMeterProButtonToggleDataSourceSwitch(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProCO2BuzzerVolumeSelect(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProCO2UpdateIntervalSelect(coord).entity_registry_enabled_default is True
     assert SwitchBotMeterProTemperatureUpdateIntervalSelect(coord).entity_registry_enabled_default is True
@@ -772,3 +756,17 @@ async def test_failed_display_change_keeps_restore_state(mock_meter_pro_coordina
     with pytest.raises(ValueError, match="slot 2"):
         await entity.async_select_option("outdoor_meter")
     coord.forget_slot.assert_not_awaited()
+
+
+async def test_switch_setup_removes_only_legacy_top_button_entries(mock_meter_pro_coordinator):
+    from unittest.mock import call
+
+    entry = MagicMock(entry_id="this_meter", runtime_data=mock_meter_pro_coordinator)
+    registry = MagicMock()
+    registry.async_get_entity_id.side_effect = ["switch.old_unit", "switch.old_source"]
+    registry.async_get.side_effect = [
+        MagicMock(config_entry_id=entry.entry_id), MagicMock(config_entry_id="other_meter")
+    ]
+    with patch("custom_components.switchbot_enhanced.switch.er.async_get", return_value=registry):
+        await async_setup_switch(MagicMock(), entry, MagicMock())
+    assert registry.async_remove.call_args_list == [call("switch.old_unit")]

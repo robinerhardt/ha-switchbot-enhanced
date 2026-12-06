@@ -222,34 +222,3 @@ class SwitchbotSwitchedEntity(SwitchbotEntity, ToggleEntity):
         if self._last_run_success:
             self._attr_is_on = False
         self.async_write_ha_state()
-
-class TopButtonSettings:
-    """Share confirmed device settings with all controls for the top button."""
-
-    async def async_added_to_hass(self):
-        from homeassistant.helpers.dispatcher import async_dispatcher_connect
-        from homeassistant.core import callback
-        await super().async_added_to_hass()
-
-        @callback
-        def update(settings):
-            self.apply_button_settings(settings)
-            self.async_write_ha_state()
-
-        self.async_on_remove(async_dispatcher_connect(
-            self.hass, f"switchbot_enhanced_button_{self.coordinator.base_unique_id}", update
-        ))
-
-    async def _async_read_value(self):
-        async with self.coordinator.display_lock:
-            self.apply_button_settings(await self._device.get_button_function())
-
-    async def write_button_settings(self, unit, source):
-        from homeassistant.helpers.dispatcher import async_dispatcher_send
-        async with self.coordinator.display_lock:
-            await self._device.set_button_function(change_unit=unit, change_data_source=source)
-            settings = await self._device.get_button_function()
-            self.apply_button_settings(settings)
-            if self.hass:
-                async_dispatcher_send(self.hass, f"switchbot_enhanced_button_{self.coordinator.base_unique_id}", settings)
-            self.async_write_ha_state()

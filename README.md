@@ -227,7 +227,7 @@ If you changed slot 1 as well, restore it separately to its original source. Con
 | Sensors | Temperature, humidity, battery, signal strength, firmware | CO₂, USB-C power status |
 | Selects | Time format, date format, temperature update interval, slot 2 display source | Buzzer volume, CO₂ update interval, weather condition |
 | Numbers | Comfort temperature/humidity thresholds, calibration offsets | Display time offset, CO₂ thresholds, weather temperature/humidity |
-| Switches | Battery indicator, IN/OUT indicator, physical button unit/data-source toggles | Alarm buzzer |
+| Switches | Battery indicator, IN/OUT indicator | Alarm buzzer |
 | Buttons | Sync date/time, refresh measurements | Force CO₂ measurement, silence alarm, calibrate CO₂ |
 
 Availability depends on the device model, firmware and enabled entities. CO₂ calibration changes sensor calibration; only use it under the manufacturer's recommended conditions.

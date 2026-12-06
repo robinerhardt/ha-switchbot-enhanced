@@ -241,12 +241,6 @@
       "display_data_source": {
         "name": "Show OUT icon on display"
       },
-      "button_toggle_unit": {
-        "name": "Top button toggle °C / °F"
-      },
-      "button_toggle_data_source": {
-        "name": "Top button toggle indoor / outdoor"
-      },
       "buzzer_sound": {
         "name": "Buzzer alarm sound"
       }

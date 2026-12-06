@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
-from .entity import SwitchbotConnectionPolledEntity, TopButtonSettings, exception_handler
+from .entity import SwitchbotConnectionPolledEntity, exception_handler
 from homeassistant.exceptions import HomeAssistantError
 
 _LOGGER = logging.getLogger(__name__)
@@ -380,7 +380,7 @@ class SwitchBotMeterProWeatherConditionSelect(
                         MeterProWeatherIcon(icon)
                     )
 
-class TopButtonModeSelect(TopButtonSettings, SwitchbotConnectionPolledEntity, SelectEntity):
+class TopButtonModeSelect(SwitchbotConnectionPolledEntity, SelectEntity):
     _attr_translation_key = "top_button_mode"
     _attr_entity_category = EntityCategory.CONFIG
     _attr_options = ["refresh", "unit", "source"]
@@ -389,7 +389,7 @@ class TopButtonModeSelect(TopButtonSettings, SwitchbotConnectionPolledEntity, Se
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_top_button_mode"
 
-    def apply_button_settings(self, settings):
+    def _apply_button_settings(self, settings):
         self._attr_current_option = {(False, False): "refresh", (True, False): "unit",
                                      (False, True): "source"}.get((settings["change_unit"], settings["change_data_source"]))
 
@@ -397,4 +397,13 @@ class TopButtonModeSelect(TopButtonSettings, SwitchbotConnectionPolledEntity, Se
     async def async_select_option(self, option):
         if option not in self.options:
             raise ValueError("Unknown top button function")
-        await self.write_button_settings(option == "unit", option == "source")
+        async with self.coordinator.display_lock:
+            await self._device.set_button_function(
+                change_unit=option == "unit", change_data_source=option == "source"
+            )
+            self._apply_button_settings(await self._device.get_button_function())
+        self.async_write_ha_state()
+
+    async def _async_read_value(self):
+        async with self.coordinator.display_lock:
+            self._apply_button_settings(await self._device.get_button_function())

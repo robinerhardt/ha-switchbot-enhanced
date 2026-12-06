@@ -10,14 +10,15 @@ from homeassistant.components.switch import (
 )
 from homeassistant.const import EntityCategory, STATE_ON
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
+from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import (
     SwitchbotConnectionPolledEntity,
     exception_handler,
-    TopButtonSettings,
 )
 
 
@@ -32,13 +33,18 @@ async def async_setup_entry(
 ) -> None:
     """Set up Switchbot based on a config entry."""
     coordinator = entry.runtime_data
+    registry = er.async_get(hass)
+    for suffix in ("button_toggle_unit", "button_toggle_data_source"):
+        entity_id = registry.async_get_entity_id(
+            "switch", DOMAIN, f"{coordinator.base_unique_id}-{suffix}"
+        )
+        if entity_id is not None and registry.async_get(entity_id).config_entry_id == entry.entry_id:
+            registry.async_remove(entity_id)
 
     if isinstance(coordinator.device, switchbot.SwitchbotMeterPro):
         meter_switches: list[SwitchEntity] = [
             SwitchBotMeterProBatteryIndicatorSwitch(coordinator),
             SwitchBotMeterProDisplayDataSourceSwitch(coordinator),
-            SwitchBotMeterProButtonToggleUnitSwitch(coordinator),
-            SwitchBotMeterProButtonToggleDataSourceSwitch(coordinator),
         ]
         if isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
             meter_switches.append(SwitchBotMeterProCO2BuzzerSoundSwitch(coordinator))
@@ -166,33 +172,3 @@ class SwitchBotMeterProDisplayDataSourceSwitch(
         await self._device.set_display_data_source(outdoor=False)
         self._attr_is_on = False
         self.async_write_ha_state()
-
-
-class _TopButtonSwitch(TopButtonSettings, SwitchbotConnectionPolledEntity, SwitchEntity):
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(self, coordinator):
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.base_unique_id}-{self._attr_translation_key}"
-
-    def apply_button_settings(self, settings):
-        self._attr_is_on = settings[self.field]
-
-    @exception_handler
-    async def async_turn_on(self, **kwargs):
-        await self.write_button_settings(self.field == "change_unit", self.field == "change_data_source")
-
-    @exception_handler
-    async def async_turn_off(self, **kwargs):
-        await self.write_button_settings(False if self.field == "change_unit" else None,
-                                         False if self.field == "change_data_source" else None)
-
-
-class SwitchBotMeterProButtonToggleUnitSwitch(_TopButtonSwitch):
-    field = "change_unit"
-    _attr_translation_key = "button_toggle_unit"
-
-
-class SwitchBotMeterProButtonToggleDataSourceSwitch(_TopButtonSwitch):
-    field = "change_data_source"
-    _attr_translation_key = "button_toggle_data_source"

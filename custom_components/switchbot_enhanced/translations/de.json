@@ -241,12 +241,6 @@
       "display_data_source": {
         "name": "OUT-Symbol anzeigen"
       },
-      "button_toggle_unit": {
-        "name": "Obere Taste: °C/°F wechseln"
-      },
-      "button_toggle_data_source": {
-        "name": "Obere Taste: Anzeigequelle wechseln"
-      },
       "buzzer_sound": {
         "name": "Alarmton"
       }
