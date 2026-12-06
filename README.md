@@ -91,23 +91,21 @@ Copy the complete [custom_components/switchbot_enhanced](custom_components/switc
 
 Automatic weather synchronization is optional and disabled by default. It is offered only for Meter Pro CO₂ because the vendored library implements its weather read/write methods on that model. The regular Meter Pro does not receive weather entities or weather service calls.
 
-On the Meter Pro CO₂ integration's **Configure** page, select a weather entity and enable **Send Home Assistant weather to the meter**. To show the readings on the physical meter, also enable **Select weather for the lower display on setup**. This changes the lower display's source after the first successful upload on setup. The first upload runs as soon as the integration starts and Bluetooth is reachable at that attempt. You can also choose the source manually using **Display source (slot 2)**. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C; humidity outside the device's supported 1–99% range and missing values are skipped.
+Choose a weather entity while setting up the Meter Pro CO₂ or later under **Configure** to start weather uploads. Clear the entity to stop uploads. Choose **Local weather** under **Display source (slot 2)** if you also want the outdoor readings on the lower display. The first upload starts when the integration starts and Bluetooth is reachable. The default update interval is 60 minutes and weather is considered stale after 180 minutes. Temperature is converted to °C. Humidity outside 1–99% and missing values are skipped.
 
 The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
 
-Automatic weather updates also send weather when the lower display is using another source. This can still update the separate weather symbol. Disable automatic weather updates if you use neither the symbol nor weather values. Meter readings and clock sync continue independently.
+Automatic weather updates also send weather when the lower display is using another source. This can still update the separate weather symbol. Clear the weather entity if you use neither the symbol nor weather values. Meter readings and clock sync continue independently.
 
-With automatic weather uploads enabled, the optional **Weather condition** control shows **Automatic (Home Assistant)**. The optional weather temperature and humidity fields can still show the meter's stored values. Manual writes through those controls or the **Set Weather** action require automatic uploads to be turned off in **Configure**.
+With a weather entity selected, the manual **Weather condition** control is hidden. The optional weather temperature and humidity fields can still show the meter's stored values. Manual writes through those controls or the **Set Weather** action require clearing the weather entity in **Configure**.
 
-Enable **Set the lower display IN/OUT icon automatically** to use IN for the meter's own readings and OUT for Home Assistant weather or a paired Outdoor Meter when selecting the lower display source. To rotate sources on a schedule, use a Home Assistant automation with **Select: Select option** and target **Display source (slot 2)**.
+The default **Set the lower display IN/OUT icon automatically** uses IN for the meter's own readings and OUT for Home Assistant weather or a paired Outdoor Meter when selecting the lower display source. To rotate sources on a schedule, use a Home Assistant automation with **Select: Select option** and target **Display source (slot 2)**.
 
 When weather is stale, the integration hides display slots that currently use local weather only while Home Assistant is running and Bluetooth can connect to the device. It changes those slots to `none`; stored weather values remain on the device. Restoring the previous source when fresh weather returns is a separate opt-in setting. Without that setting, change the slot back manually using the display-source action. Home Assistant shutdown or loss of Bluetooth does not trigger stale cleanup.
 
 On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send values manually if automatic sync is disabled.
 
-1. Select **Local weather** for display slot 2 on the CO₂ device.
-2. Under **Configure**, choose a weather entity and enable automatic updates.
-3. To switch back, disable automatic updates and select **Device sensor**. For an Outdoor Meter, pair it with the slot first.
+To switch the lower display back, select **Device sensor**. To stop weather uploads as well, clear the weather entity. For an Outdoor Meter, pair it with the slot first.
 
 ### Device clock
 

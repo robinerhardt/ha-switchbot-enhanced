@@ -59,14 +59,13 @@ CONF_KEY_ID = "key_id"
 CONF_ENCRYPTION_KEY = "encryption_key"
 CONF_WEATHER_SYNC_ENABLED = "weather_sync_enabled"
 CONF_AUTO_DISPLAY_ICON = "auto_display_icon"
-CONF_WEATHER_SHOW_ON_DISPLAY = "weather_show_on_display"
+DEFAULT_AUTO_DISPLAY_ICON = True
 CONF_WEATHER_ENTITY = "weather_entity"
 CONF_WEATHER_UPDATE_INTERVAL = "weather_update_interval"
 CONF_WEATHER_STALE_AFTER = "weather_stale_after"
 CONF_WEATHER_SYNC_CLOCK = "weather_sync_clock"
 CONF_WEATHER_RESTORE_SOURCE = "weather_restore_source"
 
-DEFAULT_WEATHER_SYNC_ENABLED = False
 DEFAULT_WEATHER_UPDATE_INTERVAL = 60
 DEFAULT_WEATHER_STALE_AFTER = 180
 DEFAULT_WEATHER_SYNC_CLOCK = True

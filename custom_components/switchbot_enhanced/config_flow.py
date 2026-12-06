@@ -1,6 +1,7 @@
 """Config flow for Switchbot."""
 
 import logging
+from collections.abc import Mapping
 from typing import Any, override
 
 import probatio
@@ -43,7 +44,6 @@ from .const import (
     CONF_KEY_ID,
     CONF_RETRY_COUNT,
     CONF_WEATHER_ENTITY,
-    CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
     CONF_WEATHER_SYNC_CLOCK,
@@ -57,7 +57,7 @@ from .const import (
     CONF_CLOCK_TIME_ZONE,
     CONF_AUTO_DISPLAY_ICON,
     clock_options,
-    DEFAULT_WEATHER_SYNC_ENABLED,
+    DEFAULT_AUTO_DISPLAY_ICON,
     DEFAULT_WEATHER_UPDATE_INTERVAL,
     DOMAIN,
     ENCRYPTED_MODELS,
@@ -152,16 +152,32 @@ class SwitchbotConfigFlow(ConfigFlow, domain=DOMAIN):
         model_name = discovery.data["modelName"]
         sensor_type = SUPPORTED_MODEL_TYPES[model_name]
 
-        options: dict[str, Any] = {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
+        self._pending_device_data = {
+            **user_input,
+            CONF_ADDRESS: discovery.address,
+            CONF_SENSOR_TYPE: str(sensor_type),
+        }
+        self._pending_device_name = name
+        return await self.async_step_device_options()
 
-        return self.async_create_entry(
-            title=name,
-            data={
-                **user_input,
-                CONF_ADDRESS: discovery.address,
-                CONF_SENSOR_TYPE: str(sensor_type),
-            },
-            options=options,
+    async def async_step_device_options(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show device settings before creating the integration entry."""
+        model = self._pending_device_data[CONF_SENSOR_TYPE]
+        if user_input is not None:
+            options, errors = _normalize_device_options(user_input)
+            if not errors:
+                return self.async_create_entry(
+                    title=self._pending_device_name, data=self._pending_device_data, options=options
+                )
+        else:
+            errors = {}
+        return self.async_show_form(
+            step_id="device_options",
+            last_step=True,
+            data_schema=self.add_suggested_values_to_schema(_device_options_schema(model, {}), user_input or {}),
+            errors=errors,
         )
 
     async def async_step_confirm(
@@ -467,6 +483,51 @@ class SwitchbotConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
+def _device_options_schema(model: str | None, saved: Mapping[str, Any]) -> probatio.Schema:
+    """Build the common form for initial setup and later changes."""
+    clock_enabled, clock_interval = clock_options(saved)
+    options = {
+        probatio.Optional(CONF_RETRY_COUNT, default=saved.get(CONF_RETRY_COUNT, DEFAULT_RETRY_COUNT)): int,
+        probatio.Optional(CONF_CLOCK_TIME_ZONE, default=saved.get(CONF_CLOCK_TIME_ZONE, "")): str,
+        probatio.Optional(CONF_AUTO_DISPLAY_ICON, default=saved.get(
+            CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON
+        )): bool,
+        probatio.Optional(CONF_WEATHER_SYNC_CLOCK, default=clock_enabled): bool,
+        probatio.Optional(CONF_CLOCK_INTERVAL, default=clock_interval): probatio.All(
+            probatio.Coerce(int), probatio.Range(min=5, max=1440)
+        ),
+    }
+    if model == SupportedModels.METER_PRO_CO2:
+        options.update({
+            probatio.Optional(CONF_WEATHER_ENTITY): EntitySelector(EntitySelectorConfig(domain="weather")),
+            probatio.Optional(CONF_WEATHER_UPDATE_INTERVAL, default=saved.get(
+                CONF_WEATHER_UPDATE_INTERVAL, DEFAULT_WEATHER_UPDATE_INTERVAL
+            )): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=1440)),
+            probatio.Optional(CONF_WEATHER_STALE_AFTER, default=saved.get(
+                CONF_WEATHER_STALE_AFTER, DEFAULT_WEATHER_STALE_AFTER
+            )): probatio.All(probatio.Coerce(int), probatio.Range(min=15, max=10080)),
+            probatio.Optional(CONF_WEATHER_RESTORE_SOURCE, default=saved.get(
+                CONF_WEATHER_RESTORE_SOURCE, DEFAULT_WEATHER_RESTORE_SOURCE
+            )): bool,
+        })
+    return probatio.Schema(options)
+
+
+def _normalize_device_options(
+    user_input: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Validate the device zone and remove the obsolete weather switches."""
+    options = dict(user_input)
+    zone = options.get(CONF_CLOCK_TIME_ZONE, "").strip()
+    if zone and dt_util.get_time_zone(zone) is None:
+        return options, {CONF_CLOCK_TIME_ZONE: "invalid_clock_time_zone"}
+    options[CONF_CLOCK_TIME_ZONE] = zone
+    options.pop(CONF_WEATHER_SYNC_ENABLED, None)
+    if not options.get(CONF_WEATHER_ENTITY):
+        options.pop(CONF_WEATHER_ENTITY, None)
+    return options, {}
+
+
 class SwitchbotOptionsFlowHandler(OptionsFlow):
     """Handle Switchbot options."""
 
@@ -474,87 +535,22 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage Switchbot options."""
-        errors: dict[str, str] = {}
+        saved = self.config_entry.options
         if user_input is not None:
-            zone = user_input.get(CONF_CLOCK_TIME_ZONE, "").strip()
-            if zone and dt_util.get_time_zone(zone) is None:
-                errors[CONF_CLOCK_TIME_ZONE] = "invalid_clock_time_zone"
-            elif (
-                self.config_entry.data.get(CONF_SENSOR_TYPE)
-                == SupportedModels.METER_PRO_CO2
-                and user_input.get(CONF_WEATHER_SYNC_ENABLED)
-                and not user_input.get(CONF_WEATHER_ENTITY)
-            ):
-                errors["base"] = "weather_entity_required"
-            else:
-                return self.async_create_entry(title="", data={**user_input, CONF_CLOCK_TIME_ZONE: zone})
-
-        options: dict[probatio.Optional, Any] = {
-            probatio.Optional(
-                CONF_RETRY_COUNT,
-                default=self.config_entry.options.get(
-                    CONF_RETRY_COUNT, DEFAULT_RETRY_COUNT
-                ),
-            ): int
-        }
-
-        options[probatio.Optional(
-            CONF_CLOCK_TIME_ZONE, default=(user_input or self.config_entry.options).get(CONF_CLOCK_TIME_ZONE, "")
-        )] = str
-        options[probatio.Optional(
-            CONF_AUTO_DISPLAY_ICON, default=self.config_entry.options.get(CONF_AUTO_DISPLAY_ICON, False)
-        )] = bool
-        clock_enabled, clock_interval = clock_options(self.config_entry.options)
-        options[probatio.Optional(CONF_WEATHER_SYNC_CLOCK, default=clock_enabled)] = bool
-        options[probatio.Optional(CONF_CLOCK_INTERVAL, default=clock_interval)] = probatio.All(
-            probatio.Coerce(int), probatio.Range(min=5, max=1440)
-        )
-
-        if self.config_entry.data.get(CONF_SENSOR_TYPE) == SupportedModels.METER_PRO_CO2:
-            saved = self.config_entry.options
-            options.update(
-                {
-                    probatio.Optional(
-                        CONF_WEATHER_SYNC_ENABLED,
-                        default=saved.get(
-                            CONF_WEATHER_SYNC_ENABLED, DEFAULT_WEATHER_SYNC_ENABLED
-                        ),
-                    ): bool,
-                    (
-                        probatio.Optional(
-                            CONF_WEATHER_ENTITY,
-                            default=saved[CONF_WEATHER_ENTITY],
-                        )
-                        if saved.get(CONF_WEATHER_ENTITY)
-                        else probatio.Optional(CONF_WEATHER_ENTITY)
-                    ): EntitySelector(EntitySelectorConfig(domain="weather")),
-                    probatio.Optional(
-                        CONF_WEATHER_SHOW_ON_DISPLAY,
-                        default=saved.get(CONF_WEATHER_SHOW_ON_DISPLAY, False),
-                    ): bool,
-                    probatio.Optional(
-                        CONF_WEATHER_UPDATE_INTERVAL,
-                        default=saved.get(
-                            CONF_WEATHER_UPDATE_INTERVAL,
-                            DEFAULT_WEATHER_UPDATE_INTERVAL,
-                        ),
-                    ): probatio.All(probatio.Coerce(int), probatio.Range(min=5, max=1440)),
-                    probatio.Optional(
-                        CONF_WEATHER_STALE_AFTER,
-                        default=saved.get(
-                            CONF_WEATHER_STALE_AFTER, DEFAULT_WEATHER_STALE_AFTER
-                        ),
-                    ): probatio.All(probatio.Coerce(int), probatio.Range(min=15, max=10080)),
-                    probatio.Optional(
-                        CONF_WEATHER_RESTORE_SOURCE,
-                        default=saved.get(
-                            CONF_WEATHER_RESTORE_SOURCE,
-                            DEFAULT_WEATHER_RESTORE_SOURCE,
-                        ),
-                    ): bool,
-                }
-            )
+            options, errors = _normalize_device_options(user_input)
+            if not errors:
+                return self.async_create_entry(title="", data=options)
+            suggested = user_input
+        else:
+            errors = {}
+            suggested = dict(saved)
+            if not saved.get(CONF_WEATHER_SYNC_ENABLED, True):
+                suggested.pop(CONF_WEATHER_ENTITY, None)
 
         return self.async_show_form(
-            step_id="init", data_schema=probatio.Schema(options), errors=errors
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                _device_options_schema(self.config_entry.data.get(CONF_SENSOR_TYPE), saved), suggested
+            ),
+            errors=errors,
         )

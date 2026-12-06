@@ -15,6 +15,7 @@ from homeassistant.components.bluetooth.passive_update_coordinator import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import ToggleEntity
@@ -24,6 +25,16 @@ from .const import DOMAIN, MANUFACTURER
 from .coordinator import SwitchbotDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def sync_config_control_visibility(entity, visible: bool) -> None:
+    """Hide a redundant control while preserving user visibility preferences."""
+    entry = entity.registry_entry
+    if entry is None or entry.hidden_by == er.RegistryEntryHider.USER:
+        return
+    hidden_by = None if visible else er.RegistryEntryHider.INTEGRATION
+    if entry.hidden_by != hidden_by:
+        er.async_get(entity.hass).async_update_entity(entry.entity_id, hidden_by=hidden_by)
 
 
 class SwitchbotEntity(

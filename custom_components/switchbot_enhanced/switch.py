@@ -14,11 +14,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN
+from .const import CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON, DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import (
     SwitchbotConnectionPolledEntity,
     exception_handler,
+    sync_config_control_visibility,
 )
 
 
@@ -145,10 +146,14 @@ class SwitchBotMeterProDisplayDataSourceSwitch(
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}-display_data_source"
         self._attr_is_on = False
+        self._attr_entity_registry_visible_default = not coordinator.config_entry.options.get(
+            CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON
+        )
 
     async def async_added_to_hass(self) -> None:
         """Handle entity which will be added."""
         await super().async_added_to_hass()
+        sync_config_control_visibility(self, self.entity_registry_visible_default)
         if (last_state := await self.async_get_last_state()) is not None:
             self._attr_is_on = last_state.state == STATE_ON
 

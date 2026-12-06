@@ -10,7 +10,8 @@
     "error": {
       "auth_failed": "Authentication failed: {error_detail}",
       "encryption_key_invalid": "Key ID or encryption key is invalid",
-      "unknown": "Unexpected error"
+      "unknown": "Unexpected error",
+      "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
     },
     "flow_title": "{name} ({address})",
     "step": {
@@ -80,6 +81,31 @@
           "cloud_login": "Sign in to SwitchBot account",
           "select_device": "Continue without signing in"
         }
+      },
+      "device_options": {
+        "data": {
+          "retry_count": "Retry count",
+          "weather_entity": "Weather entity",
+          "weather_update_interval": "Weather update interval (minutes)",
+          "weather_stale_after": "Hide display weather after (minutes)",
+          "weather_sync_clock": "Automatically synchronize device clock",
+          "clock_sync_interval": "Clock check interval (minutes)",
+          "weather_restore_source": "Show weather again after stale data clears",
+          "clock_time_zone": "Device clock time zone",
+          "auto_display_icon": "Set the lower display IN/OUT icon automatically"
+        },
+        "data_description": {
+          "retry_count": "How many times to retry sending commands to your SwitchBot devices",
+          "weather_entity": "Choose a weather entity to send weather to the meter. Clear this field to stop sending. Choose the physical display source on the device page.",
+          "weather_update_interval": "Minutes between updates. Default: 60.",
+          "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
+          "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
+          "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
+          "weather_restore_source": "Only applies if the integration hid the weather display because the data was too old. Turn on to show weather again when fresh data arrives.",
+          "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
+          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon."
+        },
+        "description": "Set the options for this meter before adding it. You can change them later in Configure."
       }
     }
   },
@@ -318,39 +344,34 @@
       "message": "This batch contains no complete past hour"
     },
     "weather_controlled_automatically": {
-      "message": "Home Assistant controls the weather. Turn off automatic weather uploads in the integration options before changing it manually."
+      "message": "Clear the weather entity in Configure before setting weather manually."
     }
   },
   "options": {
     "error": {
-      "weather_entity_required": "Choose a weather entity or turn off automatic weather updates.",
       "invalid_clock_time_zone": "Enter a valid IANA time zone such as Asia/Tokyo."
     },
     "step": {
       "init": {
         "data": {
           "retry_count": "Retry count",
-          "weather_sync_enabled": "Send Home Assistant weather to the meter",
           "weather_entity": "Weather entity",
           "weather_update_interval": "Weather update interval (minutes)",
           "weather_stale_after": "Hide display weather after (minutes)",
           "weather_sync_clock": "Automatically synchronize device clock",
           "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Show weather again after stale data clears",
-          "weather_show_on_display": "Select weather for the lower display on setup",
           "clock_time_zone": "Device clock time zone",
           "auto_display_icon": "Set the lower display IN/OUT icon automatically"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
-          "weather_sync_enabled": "Sends the weather icon and any available outdoor temperature and humidity at startup and at the selected interval. Turn this off if you do not use Home Assistant weather on the meter.",
-          "weather_entity": "Use the current conditions from this Home Assistant weather entity.",
+          "weather_entity": "Choose a weather entity to send weather to the meter. Clear this field to stop sending. Choose the physical display source on the device page.",
           "weather_update_interval": "Minutes between updates. Default: 60.",
           "weather_stale_after": "After this period without a fresh weather state, local weather display slots are hidden when Bluetooth is reachable. Default: 180.",
           "weather_sync_clock": "Check the clock independently of weather updates and correct drift or a changed time zone.",
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Only applies if the integration hid the weather display because the data was too old. Turn on to show weather again when fresh data arrives.",
-          "weather_show_on_display": "Optional. After the first successful upload, this replaces the lower display source with weather. Leave off if you select the source yourself on the device page.",
           "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
           "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon."
         }

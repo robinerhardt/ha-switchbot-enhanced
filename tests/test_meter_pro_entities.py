@@ -250,7 +250,7 @@ async def test_weather_condition_select(mock_meter_pro_co2_coordinator):
     assert "sunny" in entity.options
     assert "heavy_snow" in entity.options
     assert "pouring" in entity.options
-    assert entity.entity_registry_enabled_default is False
+    assert entity.entity_registry_visible_default is True
 
     from custom_components.switchbot_enhanced._vendor.switchbot import MeterProWeatherIcon
     mock_meter_pro_co2_coordinator.device.get_weather = AsyncMock(
@@ -271,7 +271,7 @@ async def test_display_source_select_reads_and_sets_profile_two(mock_meter_pro_c
     """The display source select reads the decoded profile and preserves its icon."""
     from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDisplaySource
 
-    mock_meter_pro_coordinator.config_entry.options = {}
+    mock_meter_pro_coordinator.config_entry.options = {"auto_display_icon": False}
     entity = SwitchBotMeterProDisplaySourceSelect(mock_meter_pro_coordinator)
     await entity._async_read_value()
     assert entity.current_option == "local_weather"
@@ -627,7 +627,7 @@ async def test_meter_pro_set_external_sensor_mac_service(mock_meter_pro_coordina
 async def test_entity_registry_enabled_default_rules(mock_meter_pro_co2_coordinator):
     """Verify entity_registry_enabled_default rules.
 
-    Only quality thresholds, time offset, and weather condition select should be disabled by default.
+    Verify the defaults for optional configuration entities.
     All other entities should be enabled by default.
     """
     coord = mock_meter_pro_co2_coordinator
@@ -636,7 +636,7 @@ async def test_entity_registry_enabled_default_rules(mock_meter_pro_co2_coordina
     assert SwitchBotMeterProCO2ThresholdGoodNumber(coord).entity_registry_enabled_default is False
     assert SwitchBotMeterProCO2ThresholdModerateNumber(coord).entity_registry_enabled_default is False
     assert SwitchBotMeterProCO2DisplayTimeOffsetNumber(coord).entity_registry_enabled_default is False
-    assert SwitchBotMeterProWeatherConditionSelect(coord).entity_registry_enabled_default is False
+    assert SwitchBotMeterProWeatherConditionSelect(coord).entity_registry_visible_default is True
     assert SwitchBotMeterProCO2WeatherTemperatureNumber(coord).entity_registry_enabled_default is False
     assert SwitchBotMeterProCO2WeatherHumidityNumber(coord).entity_registry_enabled_default is False
 
@@ -793,6 +793,7 @@ async def test_automatic_weather_blocks_manual_controls(mock_meter_pro_co2_coord
     coord = mock_meter_pro_co2_coordinator
     coord.config_entry.options = {"weather_sync_enabled": True, "weather_entity": "weather.home"}
     condition = SwitchBotMeterProWeatherConditionSelect(coord)
+    assert condition.entity_registry_visible_default is False
     assert condition.options == ["automatic"]
     assert condition.current_option == "automatic"
     await condition.async_select_option("automatic")
@@ -809,3 +810,27 @@ async def test_automatic_weather_blocks_manual_controls(mock_meter_pro_co2_coord
                 await change()
             assert error.value.translation_key == "weather_controlled_automatically"
     coord.device.set_weather.assert_not_awaited()
+
+
+def test_display_controls_restore_visibility_without_overwriting_user_hiding():
+    from homeassistant.helpers.entity_registry import RegistryEntryHider
+    from custom_components.switchbot_enhanced.entity import sync_config_control_visibility
+
+    control = MagicMock()
+    control.registry_entry.entity_id = "switch.display"
+    with patch("custom_components.switchbot_enhanced.entity.er.async_get") as registry:
+        control.registry_entry.hidden_by = None
+        sync_config_control_visibility(control, False)
+        registry.return_value.async_update_entity.assert_called_once_with(
+            "switch.display", hidden_by=RegistryEntryHider.INTEGRATION
+        )
+        registry.return_value.async_update_entity.reset_mock()
+        control.registry_entry.hidden_by = RegistryEntryHider.INTEGRATION
+        sync_config_control_visibility(control, True)
+        registry.return_value.async_update_entity.assert_called_once_with(
+            "switch.display", hidden_by=None
+        )
+        registry.return_value.async_update_entity.reset_mock()
+        control.registry_entry.hidden_by = RegistryEntryHider.USER
+        sync_config_control_visibility(control, True)
+        registry.return_value.async_update_entity.assert_not_called()

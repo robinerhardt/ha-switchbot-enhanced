@@ -149,8 +149,9 @@ def test_weather_timer_uses_configured_interval_and_is_opt_in(
         track.assert_not_called()
 
         unsubscribe = MagicMock()
+        coordinator.config_entry.options.pop("weather_sync_enabled")
         coordinator.config_entry.options.update(
-            {"weather_sync_enabled": True, "weather_update_interval": 15}
+            {"weather_update_interval": 15}
         )
         track.return_value = unsubscribe
         cleanup = async_setup_weather_sync(hass, coordinator)
@@ -298,12 +299,10 @@ async def test_clock_ignores_transport_delay(mock_meter_pro_co2_device, offset, 
         device.set_datetime.assert_not_awaited()
 
 
-async def test_display_opt_in_selects_lower_slot_only_once(mock_meter_pro_co2_coordinator):
-    from custom_components.switchbot_enhanced.const import CONF_WEATHER_SHOW_ON_DISPLAY
-
+async def test_weather_upload_leaves_display_source_unchanged(mock_meter_pro_co2_coordinator):
     coordinator = mock_meter_pro_co2_coordinator
     coordinator.config_entry.options = {
-        CONF_WEATHER_ENTITY: "weather.home", CONF_WEATHER_SHOW_ON_DISPLAY: True,
+        CONF_WEATHER_ENTITY: "weather.home",
     }
     now = datetime.now(timezone.utc)
     hass = MagicMock(state=CoreState.running)
@@ -315,9 +314,7 @@ async def test_display_opt_in_selects_lower_slot_only_once(mock_meter_pro_co2_co
     with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address"):
         await sync.async_update(now)
         await sync.async_update(now)
-    coordinator.device.set_display_source.assert_awaited_once_with(
-        slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
-    )
+    coordinator.device.set_display_source.assert_not_awaited()
     assert coordinator.device.set_weather.await_count == 2
 
 

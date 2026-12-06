@@ -16,9 +16,9 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_AUTO_DISPLAY_ICON
+from .const import CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
-from .entity import SwitchbotConnectionPolledEntity, exception_handler
+from .entity import SwitchbotConnectionPolledEntity, exception_handler, sync_config_control_visibility
 from .weather_sync import automatic_weather_enabled, require_manual_weather
 from homeassistant.exceptions import HomeAssistantError
 
@@ -176,7 +176,7 @@ class SwitchBotMeterProDisplaySourceSelect(
                 kwargs["mac_address"] = mac
             outdoor_source = option in ("outdoor_meter", "local_weather")
             outdoor_icon = bool(current.get("outdoor_icon", outdoor_source))
-            if self.coordinator.config_entry.options.get(CONF_AUTO_DISPLAY_ICON) and option != "none":
+            if self.coordinator.config_entry.options.get(CONF_AUTO_DISPLAY_ICON, DEFAULT_AUTO_DISPLAY_ICON) and option != "none":
                 outdoor_icon = outdoor_source
             await self._device.set_display_source(
                 **kwargs,
@@ -355,15 +355,19 @@ class SwitchBotMeterProWeatherConditionSelect(
     _attr_entity_category = EntityCategory.CONFIG
     _attr_translation_key = "weather_condition"
     _attr_options = WEATHER_ICON_OPTIONS
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
         """Initialize the weather condition select entity."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.base_unique_id}_weather_condition"
-        if automatic_weather_enabled(coordinator):
+        self._attr_entity_registry_visible_default = not automatic_weather_enabled(coordinator)
+        if not self._attr_entity_registry_visible_default:
             self._attr_options = ["automatic"]
             self._attr_current_option = "automatic"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        sync_config_control_visibility(self, self.entity_registry_visible_default)
 
     @exception_handler
     @override

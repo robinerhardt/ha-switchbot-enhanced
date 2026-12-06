@@ -17,7 +17,6 @@ from custom_components.switchbot_enhanced.const import (
     DEFAULT_WEATHER_RESTORE_SOURCE,
     DEFAULT_WEATHER_STALE_AFTER,
     DEFAULT_WEATHER_SYNC_CLOCK,
-    DEFAULT_WEATHER_SYNC_ENABLED,
     DEFAULT_WEATHER_UPDATE_INTERVAL,
     SupportedModels,
 )
@@ -40,7 +39,8 @@ async def test_co2_options_include_safe_weather_defaults(model):
     values = result["data_schema"]({})
 
     assert values[CONF_RETRY_COUNT] == DEFAULT_RETRY_COUNT
-    assert values[CONF_WEATHER_SYNC_ENABLED] is DEFAULT_WEATHER_SYNC_ENABLED
+    assert CONF_WEATHER_SYNC_ENABLED not in values
+    assert values["auto_display_icon"] is True
     assert values[CONF_WEATHER_UPDATE_INTERVAL] == DEFAULT_WEATHER_UPDATE_INTERVAL
     assert values[CONF_WEATHER_STALE_AFTER] == DEFAULT_WEATHER_STALE_AFTER
     assert values[CONF_WEATHER_SYNC_CLOCK] is DEFAULT_WEATHER_SYNC_CLOCK
@@ -55,16 +55,30 @@ async def test_regular_meter_options_do_not_offer_weather_sync():
     result = await _options_flow(SupportedModels.METER_PRO).async_step_init()
     values = result["data_schema"]({})
 
-    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60, "clock_time_zone": "", "auto_display_icon": False}
+    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60, "clock_time_zone": "", "auto_display_icon": True}
 
 
-async def test_enabling_weather_without_entity_keeps_options_open():
-    """The options flow requires a weather entity when sync is enabled."""
-    result = await _options_flow(SupportedModels.METER_PRO_CO2).async_step_init(
-        {CONF_WEATHER_SYNC_ENABLED: True, CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
-    )
+async def test_clearing_weather_entity_disables_automatic_uploads():
+    flow = _options_flow(SupportedModels.METER_PRO_CO2, {CONF_WEATHER_ENTITY: "weather.home"})
+    form = await flow.async_step_init()
+    assert CONF_WEATHER_ENTITY not in form["data_schema"]({})
+    result = await flow.async_step_init({CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT})
+    assert CONF_WEATHER_ENTITY not in result["data"]
 
-    assert result["errors"] == {"base": "weather_entity_required"}
+
+async def test_setup_shows_device_options_with_defaults():
+    from custom_components.switchbot_enhanced.config_flow import SwitchbotConfigFlow
+
+    flow = SwitchbotConfigFlow()
+    flow._pending_device_data = {"sensor_type": SupportedModels.METER_PRO_CO2}
+    flow._pending_device_name = "Meter"
+    result = await flow.async_step_device_options()
+    assert result["step_id"] == "device_options"
+    data = result["data_schema"]({CONF_WEATHER_ENTITY: "weather.home"})
+    created = await flow.async_step_device_options(data)
+    assert created["options"][CONF_WEATHER_ENTITY] == "weather.home"
+    assert created["options"]["auto_display_icon"] is True
+    assert created["options"][CONF_WEATHER_SYNC_CLOCK] is True
 
 
 def test_discovery_model_allowlist():

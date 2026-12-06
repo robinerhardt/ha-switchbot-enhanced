@@ -10,7 +10,8 @@
     "error": {
       "auth_failed": "Anmeldung fehlgeschlagen: {error_detail}",
       "encryption_key_invalid": "Schlüssel-ID oder Verschlüsselungsschlüssel ist ungültig.",
-      "unknown": "Unerwarteter Fehler"
+      "unknown": "Unerwarteter Fehler",
+      "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein."
     },
     "flow_title": "{name} ({address})",
     "step": {
@@ -80,6 +81,31 @@
           "cloud_login": "Bei SwitchBot anmelden",
           "select_device": "Ohne Anmeldung fortfahren"
         }
+      },
+      "device_options": {
+        "data": {
+          "retry_count": "Anzahl der Wiederholungsversuche",
+          "weather_entity": "Wetter-Entität",
+          "weather_update_interval": "Wetterintervall (Minuten)",
+          "weather_stale_after": "Wetter nach dieser Zeit ausblenden (Minuten)",
+          "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
+          "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
+          "weather_restore_source": "Wetter nach Ausblendung wieder anzeigen",
+          "clock_time_zone": "Zeitzone der Geräteuhr",
+          "auto_display_icon": "IN/OUT-Symbol der unteren Anzeige automatisch setzen"
+        },
+        "data_description": {
+          "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
+          "weather_entity": "Wähle eine Wetter-Entität, um Wetterdaten ans Meter zu senden. Leere das Feld, um die Übertragung auszuschalten. Die Anzeigequelle wählst du auf der Geräteseite.",
+          "weather_update_interval": "Minuten zwischen zwei Übertragungen. Standardwert: 60.",
+          "weather_stale_after": "Ohne frische Wetterdaten blendet Home Assistant die Wetteranzeige nach dieser Zeit aus, sobald das Gerät per Bluetooth erreichbar ist. Standardwert: 180.",
+          "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
+          "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
+          "weather_restore_source": "Gilt nur, wenn die Integration die Wetteranzeige wegen zu alter Daten ausgeblendet hat. Einschalten, damit sie bei frischen Daten wieder erscheint.",
+          "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
+          "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol."
+        },
+        "description": "Lege die Optionen für dieses Meter fest. Du kannst sie später unter „Konfigurieren“ ändern."
       }
     }
   },
@@ -318,39 +344,34 @@
       "message": "Dieser Abschnitt enthält keine vollständige vergangene Stunde."
     },
     "weather_controlled_automatically": {
-      "message": "Home Assistant steuert die Wetterdaten. Schalte die automatische Wetterübertragung in den Integrationseinstellungen aus, bevor du Werte manuell änderst."
+      "message": "Entferne die Wetter-Entität unter „Konfigurieren“, bevor du Wetterwerte manuell änderst."
     }
   },
   "options": {
     "error": {
-      "weather_entity_required": "Wähle eine Wetter-Entität oder schalte die automatische Wetterübertragung aus.",
       "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein."
     },
     "step": {
       "init": {
         "data": {
           "retry_count": "Anzahl der Wiederholungsversuche",
-          "weather_sync_enabled": "Home-Assistant-Wetter ans Gerät senden",
           "weather_entity": "Wetter-Entität",
           "weather_update_interval": "Wetterintervall (Minuten)",
           "weather_stale_after": "Wetter nach dieser Zeit ausblenden (Minuten)",
           "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
           "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
           "weather_restore_source": "Wetter nach Ausblendung wieder anzeigen",
-          "weather_show_on_display": "Beim Einrichten unten Wetter als Quelle wählen",
           "clock_time_zone": "Zeitzone der Geräteuhr",
           "auto_display_icon": "IN/OUT-Symbol der unteren Anzeige automatisch setzen"
         },
         "data_description": {
           "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
-          "weather_sync_enabled": "Sendet beim Start und danach im gewählten Intervall das Wettersymbol sowie verfügbare Außentemperatur und Luftfeuchte. Ausschalten, wenn du am Meter kein Wetter aus Home Assistant nutzt.",
-          "weather_entity": "Verwendet den aktuellen Wetterzustand und die Messwerte dieser Home-Assistant-Entität.",
+          "weather_entity": "Wähle eine Wetter-Entität, um Wetterdaten ans Meter zu senden. Leere das Feld, um die Übertragung auszuschalten. Die Anzeigequelle wählst du auf der Geräteseite.",
           "weather_update_interval": "Minuten zwischen zwei Übertragungen. Standardwert: 60.",
           "weather_stale_after": "Ohne frische Wetterdaten blendet Home Assistant die Wetteranzeige nach dieser Zeit aus, sobald das Gerät per Bluetooth erreichbar ist. Standardwert: 180.",
           "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
           "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
           "weather_restore_source": "Gilt nur, wenn die Integration die Wetteranzeige wegen zu alter Daten ausgeblendet hat. Einschalten, damit sie bei frischen Daten wieder erscheint.",
-          "weather_show_on_display": "Optional. Wechselt die untere Anzeige nach der ersten erfolgreichen Übertragung auf Wetter. Lass die Option aus, wenn du die Quelle selbst auf der Geräteseite auswählst.",
           "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
           "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol."
         }

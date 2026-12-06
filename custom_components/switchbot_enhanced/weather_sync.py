@@ -21,9 +21,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from .const import (
     DOMAIN,
     CONF_WEATHER_ENTITY,
-    CONF_AUTO_DISPLAY_ICON,
     CONF_CLOCK_TIME_ZONE,
-    CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
     CONF_WEATHER_STALE_AFTER,
     clock_options,
@@ -53,7 +51,7 @@ CONDITION_ICONS = {
 def automatic_weather_enabled(coordinator: SwitchbotDataUpdateCoordinator) -> bool:
     """Return whether a configured weather entity controls the meter."""
     options = coordinator.config_entry.options
-    return bool(options.get(CONF_WEATHER_SYNC_ENABLED) and options.get(CONF_WEATHER_ENTITY))
+    return bool(options.get(CONF_WEATHER_ENTITY) and options.get(CONF_WEATHER_SYNC_ENABLED, True))
 
 
 def require_manual_weather(coordinator: SwitchbotDataUpdateCoordinator) -> None:
@@ -103,7 +101,6 @@ class WeatherSynchronizer:
         self.coordinator = coordinator
         self.options = coordinator.config_entry.options
         self._running = False
-        self._select_display = self.options.get(CONF_WEATHER_SHOW_ON_DISPLAY, False)
         reference = getattr(coordinator, "weather_reference", None)
         source = self.options.get(CONF_WEATHER_ENTITY)
         self.last_good = (
@@ -153,8 +150,6 @@ class WeatherSynchronizer:
                 elif values:
                     await device.set_weather(**values)
                     await self._async_restore_weather_slots(device)
-                    if self._select_display:
-                        await self._async_select_weather_display(device)
 
         except Exception:  # noqa: BLE001 - a timer must not break integration setup
             _LOGGER.warning(
@@ -162,22 +157,6 @@ class WeatherSynchronizer:
             )
         finally:
             self._running = False
-
-    async def _async_select_weather_display(self, device: Any) -> None:
-        """Apply the explicit display selection after weather was delivered."""
-        slots = (await device.get_device_settings()).get("display_slots", [])
-        if len(slots) < 2:
-            _LOGGER.warning("Cannot read the lower display source for %s", self.coordinator.device_name)
-            return
-        lower = slots[1]
-        if lower["source"] is not MeterProDisplaySource.LOCAL_WEATHER or (
-            self.options.get(CONF_AUTO_DISPLAY_ICON) and not lower.get("outdoor_icon")
-        ):
-            await device.set_display_source(
-                slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
-            )
-        await self.coordinator.forget_slot(2)
-        self._select_display = False
 
     async def _async_hide_weather_slots(self, device: Any) -> None:
         """Hide stale weather by changing only slots currently using local weather."""
