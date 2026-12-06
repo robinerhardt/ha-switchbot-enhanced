@@ -21,9 +21,12 @@ from homeassistant.components.bluetooth import (
     async_discovered_service_info,
 )
 from homeassistant.config_entries import (
+    SOURCE_BLUETOOTH,
+    SOURCE_USER,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    FlowType,
     OptionsFlow,
 )
 from homeassistant.const import (
@@ -155,33 +158,20 @@ class SwitchbotConfigFlow(ConfigFlow, domain=DOMAIN):
         model_name = discovery.data["modelName"]
         sensor_type = SUPPORTED_MODEL_TYPES[model_name]
 
-        self._pending_device_data = {
-            **user_input,
-            CONF_ADDRESS: discovery.address,
-            CONF_SENSOR_TYPE: str(sensor_type),
-        }
-        self._pending_device_name = name
-        return await self.async_step_device_options()
-
-    async def async_step_device_options(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Show device settings before creating the integration entry."""
-        model = self._pending_device_data[CONF_SENSOR_TYPE]
-        if user_input is not None:
-            options, errors = _normalize_device_options(user_input)
-            if not errors:
-                return self.async_create_entry(
-                    title=self._pending_device_name, data=self._pending_device_data, options=options
-                )
-        else:
-            errors = {}
-        return self.async_show_form(
-            step_id="device_options",
-            last_step=True,
-            data_schema=self.add_suggested_values_to_schema(_device_options_schema(model, {}), user_input or {}),
-            errors=errors,
+        return self.async_create_entry(
+            title=name,
+            data={**user_input, CONF_ADDRESS: discovery.address, CONF_SENSOR_TYPE: str(sensor_type)},
+            options={CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT},
         )
+
+    @override
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Continue interactive setup in the same options dialog used later."""
+        if self.source in (SOURCE_USER, SOURCE_BLUETOOTH):
+            entry = result["result"]
+            options_flow = await self.hass.config_entries.options.async_init(entry.entry_id)
+            result["next_flow"] = (FlowType.OPTIONS_FLOW, options_flow["flow_id"])
+        return result
 
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None

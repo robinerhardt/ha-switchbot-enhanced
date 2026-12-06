@@ -10,9 +10,7 @@
     "error": {
       "auth_failed": "Anmeldung fehlgeschlagen: {error_detail}",
       "encryption_key_invalid": "Schlüssel-ID oder Verschlüsselungsschlüssel ist ungültig.",
-      "unknown": "Unerwarteter Fehler",
-      "invalid_clock_time_zone": "Gib eine gültige IANA-Zeitzone wie Asia/Tokyo ein.",
-      "invalid_display_rotation_interval": "Gib zum Ausschalten 0 ein oder wähle ein Intervall von mindestens 5 Minuten."
+      "unknown": "Unerwarteter Fehler"
     },
     "flow_title": "{name} ({address})",
     "step": {
@@ -82,35 +80,6 @@
           "cloud_login": "Bei SwitchBot anmelden",
           "select_device": "Ohne Anmeldung fortfahren"
         }
-      },
-      "device_options": {
-        "data": {
-          "retry_count": "Anzahl der Wiederholungsversuche",
-          "weather_entity": "Wetter-Entität",
-          "weather_update_interval": "Wetterintervall bei Batteriebetrieb (Minuten)",
-          "weather_stale_after": "Wetter nach dieser Zeit ausblenden (Minuten)",
-          "weather_sync_clock": "Geräteuhr automatisch synchronisieren",
-          "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
-          "weather_restore_source": "Wetter nach Ausblendung wieder anzeigen",
-          "clock_time_zone": "Zeitzone der Geräteuhr",
-          "auto_display_icon": "IN/OUT-Symbol der unteren Anzeige automatisch setzen",
-          "weather_usb_interval": "Wetterintervall bei USB-Strom (Minuten)",
-          "display_rotation_interval": "Innenwerte und Wetter abwechselnd anzeigen (Minuten)"
-        },
-        "data_description": {
-          "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
-          "weather_entity": "Wähle eine Wetter-Entität, um Wetterdaten ans Meter zu senden. Leere das Feld, um die Übertragung auszuschalten. Die Anzeigequelle wählst du auf der Geräteseite.",
-          "weather_update_interval": "Minuten zwischen Übertragungen, wenn kein USB-Strom erkannt wird. Standard: 60.",
-          "weather_stale_after": "Ohne frische Wetterdaten blendet Home Assistant die Wetteranzeige nach dieser Zeit aus, sobald das Gerät per Bluetooth erreichbar ist. Standardwert: 180.",
-          "weather_sync_clock": "Prüft die Geräteuhr unabhängig vom Wetter und korrigiert Zeitabweichungen oder einen geänderten Zeitzonenversatz.",
-          "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
-          "weather_restore_source": "Gilt nur, wenn die Integration die Wetteranzeige wegen zu alter Daten ausgeblendet hat. Einschalten, damit sie bei frischen Daten wieder erscheint.",
-          "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
-          "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol.",
-          "weather_usb_interval": "Minuten zwischen Übertragungen, wenn USB-Strom erkannt wird. Standard: 15.",
-          "display_rotation_interval": "0 schaltet den Wechsel aus. Bei 5 bis 1440 Minuten wechselt die untere Anzeige zwischen eigenen Messwerten und Wetter aus Home Assistant. USB-Strom und frische Wetterdaten sind nötig."
-        },
-        "description": "Lege die Optionen für dieses Meter fest. Du kannst sie später unter „Konfigurieren“ ändern."
       }
     }
   },
@@ -384,7 +353,8 @@
           "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol.",
           "weather_usb_interval": "Minuten zwischen Übertragungen, wenn USB-Strom erkannt wird. Standard: 15.",
           "display_rotation_interval": "0 schaltet den Wechsel aus. Bei 5 bis 1440 Minuten wechselt die untere Anzeige zwischen eigenen Messwerten und Wetter aus Home Assistant. USB-Strom und frische Wetterdaten sind nötig."
-        }
+        },
+        "description": "Du kannst alle diese Einstellungen später ändern. Öffne unter Einstellungen → Geräte & Dienste diese Integration und wähle „Konfigurieren“."
       }
     }
   },

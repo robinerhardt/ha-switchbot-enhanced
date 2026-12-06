@@ -1,6 +1,6 @@
 """Config flow tests for the weather-sync options."""
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -66,19 +66,24 @@ async def test_clearing_weather_entity_disables_automatic_uploads():
     assert CONF_WEATHER_ENTITY not in result["data"]
 
 
-async def test_setup_shows_device_options_with_defaults():
+@pytest.mark.parametrize("source", ["user", "bluetooth", "import"])
+async def test_setup_continues_in_standard_options_dialog(source):
+    from homeassistant.config_entries import FlowType
     from custom_components.switchbot_enhanced.config_flow import SwitchbotConfigFlow
 
     flow = SwitchbotConfigFlow()
-    flow._pending_device_data = {"sensor_type": SupportedModels.METER_PRO_CO2}
-    flow._pending_device_name = "Meter"
-    result = await flow.async_step_device_options()
-    assert result["step_id"] == "device_options"
-    data = result["data_schema"]({CONF_WEATHER_ENTITY: "weather.home"})
-    created = await flow.async_step_device_options(data)
-    assert created["options"][CONF_WEATHER_ENTITY] == "weather.home"
-    assert created["options"]["auto_display_icon"] is True
-    assert created["options"][CONF_WEATHER_SYNC_CLOCK] is True
+    flow.context = {"source": source}
+    flow.hass = MagicMock()
+    flow.hass.config_entries.options.async_init = AsyncMock(return_value={"flow_id": "options-id"})
+    result = {"result": MagicMock(entry_id="new-meter")}
+
+    finished = await flow.async_on_create_entry(result)
+    if source == "import":
+        assert "next_flow" not in finished
+        flow.hass.config_entries.options.async_init.assert_not_awaited()
+    else:
+        assert finished["next_flow"] == (FlowType.OPTIONS_FLOW, "options-id")
+        flow.hass.config_entries.options.async_init.assert_awaited_once_with("new-meter")
 
 
 def test_discovery_model_allowlist():
