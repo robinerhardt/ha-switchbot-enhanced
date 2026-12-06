@@ -55,6 +55,7 @@ from .const import (
     DEFAULT_WEATHER_STALE_AFTER,
     CONF_CLOCK_INTERVAL,
     CONF_CLOCK_TIME_ZONE,
+    CONF_AUTO_DISPLAY_ICON,
     clock_options,
     DEFAULT_WEATHER_SYNC_ENABLED,
     DEFAULT_WEATHER_UPDATE_INTERVAL,
@@ -500,6 +501,9 @@ class SwitchbotOptionsFlowHandler(OptionsFlow):
         options[probatio.Optional(
             CONF_CLOCK_TIME_ZONE, default=(user_input or self.config_entry.options).get(CONF_CLOCK_TIME_ZONE, "")
         )] = str
+        options[probatio.Optional(
+            CONF_AUTO_DISPLAY_ICON, default=self.config_entry.options.get(CONF_AUTO_DISPLAY_ICON, False)
+        )] = bool
         clock_enabled, clock_interval = clock_options(self.config_entry.options)
         options[probatio.Optional(CONF_WEATHER_SYNC_CLOCK, default=clock_enabled)] = bool
         options[probatio.Optional(CONF_CLOCK_INTERVAL, default=clock_interval)] = probatio.All(

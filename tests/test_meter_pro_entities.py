@@ -271,6 +271,7 @@ async def test_display_source_select_reads_and_sets_profile_two(mock_meter_pro_c
     """The display source select reads the decoded profile and preserves its icon."""
     from custom_components.switchbot_enhanced._vendor.switchbot import MeterProDisplaySource
 
+    mock_meter_pro_coordinator.config_entry.options = {}
     entity = SwitchBotMeterProDisplaySourceSelect(mock_meter_pro_coordinator)
     await entity._async_read_value()
     assert entity.current_option == "local_weather"
@@ -770,3 +771,19 @@ async def test_switch_setup_removes_only_legacy_top_button_entries(mock_meter_pr
     with patch("custom_components.switchbot_enhanced.switch.er.async_get", return_value=registry):
         await async_setup_switch(MagicMock(), entry, MagicMock())
     assert registry.async_remove.call_args_list == [call("switch.old_unit")]
+
+
+@pytest.mark.parametrize(("option", "expected_out"), [("local_weather", True), ("outdoor_meter", True), ("sensor", False)])
+async def test_display_source_auto_icon(mock_meter_pro_co2_coordinator, option, expected_out):
+    coord = mock_meter_pro_co2_coordinator
+    coord.config_entry.options = {"auto_display_icon": True}
+    coord.device.get_device_settings.return_value = {
+        "display_slots": [{}, {"outdoor_icon": not expected_out}],
+        "external_sensor_mac_2": "11:22:33:44:55:66",
+    }
+    entity = SwitchBotMeterProDisplaySourceSelect(coord)
+    with patch.object(entity, "async_write_ha_state"):
+        await entity.async_select_option(option)
+    sent = coord.device.set_display_source.await_args.kwargs
+    assert sent["slot"] == 2
+    assert sent["outdoor_icon"] is expected_out

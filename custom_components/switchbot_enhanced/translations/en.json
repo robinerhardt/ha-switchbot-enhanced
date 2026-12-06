@@ -334,7 +334,8 @@
           "clock_sync_interval": "Clock check interval (minutes)",
           "weather_restore_source": "Restore the previous display source after weather returns",
           "weather_show_on_display": "Show weather on the lower display",
-          "clock_time_zone": "Device clock time zone"
+          "clock_time_zone": "Device clock time zone",
+          "auto_display_icon": "Set the lower display IN/OUT icon automatically"
         },
         "data_description": {
           "retry_count": "How many times to retry sending commands to your SwitchBot devices",
@@ -346,7 +347,8 @@
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually.",
           "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself.",
-          "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant."
+          "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant.",
+          "auto_display_icon": "When changing the lower display source, show IN for the device sensor and OUT for weather or a paired outdoor sensor. If off, the source selector keeps the current icon."
         }
       }
     }

@@ -334,7 +334,8 @@
           "clock_sync_interval": "Prüfintervall der Uhr (Minuten)",
           "weather_restore_source": "Wetteranzeige bei neuen Daten wiederherstellen",
           "weather_show_on_display": "Wetter unten am Gerät anzeigen",
-          "clock_time_zone": "Zeitzone der Geräteuhr"
+          "clock_time_zone": "Zeitzone der Geräteuhr",
+          "auto_display_icon": "IN/OUT-Symbol der unteren Anzeige automatisch setzen"
         },
         "data_description": {
           "retry_count": "Anzahl der Wiederholungsversuche beim Senden von Befehlen an SwitchBot-Geräte.",
@@ -346,7 +347,8 @@
           "clock_sync_interval": "Prüft alle 5 bis 1440 Minuten, solange Home Assistant läuft und das Gerät über Bluetooth erreichbar ist.",
           "weather_restore_source": "Erlaubt, dass ausgeblendete Bereiche bei frischen Daten wieder Wetter anzeigen. Ist die Option aus, bleiben diese Bereiche ausgeblendet, bis du die Quelle manuell änderst.",
           "weather_show_on_display": "Schaltet die untere Anzeige beim Einrichten nach der ersten erfolgreichen Übertragung auf Wetter um. Die bisherige Quelle wird ersetzt. Lass die Option aus, wenn du die Quelle selbst auswählen möchtest.",
-          "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen."
+          "clock_time_zone": "Wenn du die Zeitzone änderst, versucht Home Assistant sofort, die Uhr zu synchronisieren. Lass das Feld leer, um Home Assistant zu folgen.",
+          "auto_display_icon": "Zeigt beim Quellenwechsel IN für eigene Messwerte und OUT für Wetter oder einen gekoppelten Außensensor. Ohne diese Option behält die Quellenauswahl das aktuelle Symbol."
         }
       }
     }

@@ -19,6 +19,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_WEATHER_ENTITY,
+    CONF_AUTO_DISPLAY_ICON,
     CONF_CLOCK_TIME_ZONE,
     CONF_WEATHER_SHOW_ON_DISPLAY,
     CONF_WEATHER_RESTORE_SOURCE,
@@ -152,7 +153,10 @@ class WeatherSynchronizer:
         if len(slots) < 2:
             _LOGGER.warning("Cannot read the lower display source for %s", self.coordinator.device_name)
             return
-        if slots[1]["source"] is not MeterProDisplaySource.LOCAL_WEATHER:
+        lower = slots[1]
+        if lower["source"] is not MeterProDisplaySource.LOCAL_WEATHER or (
+            self.options.get(CONF_AUTO_DISPLAY_ICON) and not lower.get("outdoor_icon")
+        ):
             await device.set_display_source(
                 slot=2, source=MeterProDisplaySource.LOCAL_WEATHER, outdoor_icon=True
             )

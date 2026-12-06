@@ -16,6 +16,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_AUTO_DISPLAY_ICON
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotConnectionPolledEntity, exception_handler
 from homeassistant.exceptions import HomeAssistantError
@@ -158,7 +159,7 @@ class SwitchBotMeterProDisplaySourceSelect(
     @exception_handler
     @override
     async def async_select_option(self, option: str) -> None:
-        """Set profile 2's data source, preserving its current IN/OUT icon."""
+        """Set profile 2's data source and apply its IN/OUT icon preference."""
         if option not in self.options:
             raise ValueError(f"Unsupported display source: {option}")
         async with self.coordinator.display_lock:
@@ -172,13 +173,15 @@ class SwitchBotMeterProDisplaySourceSelect(
                 if not (mac := settings.get("external_sensor_mac_2")):
                     raise ValueError("Pair an Outdoor Meter with slot 2 first")
                 kwargs["mac_address"] = mac
+            outdoor_source = option in ("outdoor_meter", "local_weather")
+            outdoor_icon = bool(current.get("outdoor_icon", outdoor_source))
+            if self.coordinator.config_entry.options.get(CONF_AUTO_DISPLAY_ICON) and option != "none":
+                outdoor_icon = outdoor_source
             await self._device.set_display_source(
                 **kwargs,
                 slot=2,
                 source=DISPLAY_SOURCE_TO_OPTION[option],
-                outdoor_icon=bool(
-                    current.get("outdoor_icon", option in ("outdoor_meter", "local_weather"))
-                ),
+                outdoor_icon=outdoor_icon,
             )
             await self.coordinator.forget_slot(2)
         self._attr_current_option = option

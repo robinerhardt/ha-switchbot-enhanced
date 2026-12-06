@@ -95,6 +95,10 @@ On the Meter Pro CO₂ integration's **Configure** page, select a weather entity
 
 The **Display source (slot 2)** select reads the source from the device settings response and lets you switch among the internal sensor, local weather, Outdoor Meter, and none. Local weather is available only on the CO₂ model. Fog and cloudy wind use the cloud icon, hail uses rain, and clear nights hide the sun icon. Conditions without a suitable symbol preserve the current icon. The pre-existing IN/OUT switch remains a separate icon control. This read path is implemented in the vendored library; physical-device behavior has not been validated for this release.
 
+Automatic weather updates also send weather when the lower display is using another source. This can still update the separate weather symbol. Disable automatic weather updates if you use neither the symbol nor weather values. Meter readings and clock sync continue independently.
+
+Enable **Set the lower display IN/OUT icon automatically** to use IN for the meter's own readings and OUT for Home Assistant weather or a paired Outdoor Meter when selecting the lower display source. To rotate sources on a schedule, use a Home Assistant automation with **Select: Select option** and target **Display source (slot 2)**.
+
 When weather is stale, the integration hides display slots that currently use local weather only while Home Assistant is running and Bluetooth can connect to the device. It changes those slots to `none`; stored weather values remain on the device. Restoring the previous source when fresh weather returns is a separate opt-in setting. Without that setting, change the slot back manually using the display-source action. Home Assistant shutdown or loss of Bluetooth does not trigger stale cleanup.
 
 On the Meter Pro CO₂, weather data and the display source are separate settings. First select a display slot that uses local weather, then send values manually if automatic sync is disabled.

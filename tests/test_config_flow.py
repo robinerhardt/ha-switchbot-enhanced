@@ -55,7 +55,7 @@ async def test_regular_meter_options_do_not_offer_weather_sync():
     result = await _options_flow(SupportedModels.METER_PRO).async_step_init()
     values = result["data_schema"]({})
 
-    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60, "clock_time_zone": ""}
+    assert values == {CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT, CONF_WEATHER_SYNC_CLOCK: True, "clock_sync_interval": 60, "clock_time_zone": "", "auto_display_icon": False}
 
 
 async def test_enabling_weather_without_entity_keeps_options_open():
