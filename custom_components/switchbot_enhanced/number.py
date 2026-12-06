@@ -229,11 +229,11 @@ class SwitchBotMeterProTemperatureOffsetNumber(
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set temperature offset."""
-        current_offsets = await self._device.get_temperature_humidity_offsets()
-        hum = current_offsets.get("humidity_offset", 0)
-        await self._device.set_temperature_humidity_offsets(
-            temperature_offset=value, humidity_offset=hum
-        )
+        async with self.coordinator.display_lock:
+            offsets = await self._device.get_temperature_humidity_offsets()
+            await self._device.set_temperature_humidity_offsets(
+                temperature_offset=value, humidity_offset=offsets["humidity_offset"]
+            )
         self._attr_native_value = value
         self.async_write_ha_state()
 
@@ -269,11 +269,11 @@ class SwitchBotMeterProHumidityOffsetNumber(
     @override
     async def async_set_native_value(self, value: float) -> None:
         """Set humidity offset."""
-        current_offsets = await self._device.get_temperature_humidity_offsets()
-        temp = current_offsets.get("temperature_offset", 0.0)
-        await self._device.set_temperature_humidity_offsets(
-            temperature_offset=temp, humidity_offset=int(value)
-        )
+        async with self.coordinator.display_lock:
+            offsets = await self._device.get_temperature_humidity_offsets()
+            await self._device.set_temperature_humidity_offsets(
+                humidity_offset=int(value), temperature_offset=offsets["temperature_offset"]
+            )
         self._attr_native_value = int(value)
         self.async_write_ha_state()
 

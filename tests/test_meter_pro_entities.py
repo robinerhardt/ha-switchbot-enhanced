@@ -1,5 +1,6 @@
 """Unit tests for SwitchBot Meter Pro and Meter Pro CO2 custom entities."""
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
@@ -741,3 +742,27 @@ async def test_manual_weather_guard(mock_meter_pro_co2_coordinator, reachable, u
         with pytest.raises(ServiceValidationError):
             await async_meter_pro_set_weather(call)
     coord.device.set_weather.assert_not_awaited()
+
+@pytest.mark.parametrize("humidity_first", [False, True])
+async def test_parallel_calibration_preserves_both_offsets(mock_meter_pro_coordinator, humidity_first):
+    coordinator = mock_meter_pro_coordinator
+    stored = {"temperature_offset": 0.0, "humidity_offset": 0}
+
+    async def read():
+        snapshot = stored.copy()
+        await asyncio.sleep(0)
+        return snapshot
+
+    async def write(**offsets):
+        stored.update(offsets)
+
+    coordinator.device.get_temperature_humidity_offsets.side_effect = read
+    coordinator.device.set_temperature_humidity_offsets.side_effect = write
+    temperature = SwitchBotMeterProTemperatureOffsetNumber(coordinator)
+    humidity = SwitchBotMeterProHumidityOffsetNumber(coordinator)
+    with patch.object(temperature, "async_write_ha_state"), patch.object(humidity, "async_write_ha_state"):
+        changes = [temperature.async_set_native_value(1.5), humidity.async_set_native_value(5)]
+        if humidity_first:
+            changes.reverse()
+        await asyncio.gather(*changes)
+    assert stored == {"temperature_offset": 1.5, "humidity_offset": 5}
