@@ -346,7 +346,7 @@
           "clock_sync_interval": "Check every 5 to 1440 minutes while Home Assistant is running and Bluetooth is reachable.",
           "weather_restore_source": "Opt in to restoring the original local-weather display slot when fresh data returns. If disabled, hidden slots stay set to None until changed manually.",
           "weather_show_on_display": "Select weather for the lower display after the first successful upload on setup. This replaces its current source. Leave off to choose the display source yourself.",
-          "clock_time_zone": "Leave blank to use the Home Assistant time zone. To override this device, enter an IANA time zone such as Asia/Tokyo. Applies to manual and automatic clock sync."
+          "clock_time_zone": "Saving a different time zone immediately attempts a clock sync. Leave blank to follow Home Assistant."
         }
       }
     }

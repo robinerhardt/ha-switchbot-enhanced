@@ -43,7 +43,7 @@ Both models read the four comfort limits from the meter. Changing one limit keep
 
 The optional **Active device alarm** diagnostic sensor shows the last polled alarm status on either model. For Meter Pro CO₂, the **Configure Meter Pro CO2 alarm** action accepts both limits (400–2000 ppm in 100 ppm steps) and an inside-range, outside-range or off mode.
 
-On the Meter Pro CO₂, enable the optional **Play alarm sound** button to use it in a dashboard or call it from an automation with **Button: Press**. It briefly toggles the alarm sound setting to trigger the device's confirmation tone, then restores and verifies the previous alarm mode and volume. It skips playback if a device alarm is already active. The tone depends on firmware behavior. If Bluetooth disconnects during restoration, check the alarm settings on the meter.
+On the Meter Pro CO₂, use the **Play alarm sound** button in a dashboard or call it from an automation with **Button: Press**. It briefly toggles the alarm sound setting to trigger the device's confirmation tone, then restores and verifies the previous alarm mode and volume. It skips playback if a device alarm is already active. The tone depends on firmware behavior. If Bluetooth disconnects during restoration, check the alarm settings on the meter.
 
 ## Compatibility
 
@@ -105,7 +105,7 @@ On the Meter Pro CO₂, weather data and the display source are separate setting
 
 ### Device clock
 
-For either meter, configure **Automatically synchronize device clock** in the integration entry’s **Configure** dialog. The clock has its own interval (5–1440 minutes, default 60) and works without a weather entity. Clock checks are enabled by default when no clock preference has been saved, including after an upgrade. An explicitly disabled clock stays off. Leave **Device clock time zone** blank to follow Home Assistant. To set a different time zone for this meter, enter an IANA identifier such as `Europe/Berlin`. See the [full time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). The selection applies to both manual and automatic clock sync. The first check runs after one interval; the sync button remains available for an immediate update.
+For either meter, configure **Automatically synchronize device clock** in the integration entry’s **Configure** dialog. The clock has its own interval (5–1440 minutes, default 60) and works without a weather entity. Clock checks are enabled by default when no clock preference has been saved, including after an upgrade. An explicitly disabled clock stays off. Leave **Device clock time zone** blank to follow Home Assistant. To set a different time zone for this meter, enter an IANA identifier such as `Europe/Berlin`. See the [full time zone list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Saving a different time zone immediately attempts a one-time Bluetooth sync even if periodic sync is off. The selection applies to both manual and automatic clock sync. The first check runs after one interval; the sync button remains available for an immediate update.
 
 
 ## Device history preview

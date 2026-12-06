@@ -36,6 +36,7 @@ def _get_reachability_reason(hass: HomeAssistant, address: str, intent: Any) -> 
     return "Device not found"
 
 from .const import (
+    CONF_CLOCK_TIME_ZONE,
     CONF_ENCRYPTION_KEY,
     CONF_KEY_ID,
     CONF_RETRY_COUNT,
@@ -50,7 +51,7 @@ from .const import (
 )
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .services import async_setup_services
-from .weather_sync import async_setup_clock_sync, async_setup_weather_sync
+from .weather_sync import async_setup_clock_sync, async_setup_weather_sync, async_update_clock
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -176,7 +177,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) ->
             translation_placeholders={"address": address},
         )
 
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    previous_clock_zone = entry.options.get(CONF_CLOCK_TIME_ZONE, "")
+
+    async def options_updated(hass: HomeAssistant, entry: SwitchbotConfigEntry) -> None:
+        await _async_update_listener(hass, entry, previous_clock_zone)
+
+    entry.async_on_unload(entry.add_update_listener(options_updated))
     await hass.config_entries.async_forward_entry_setups(
         entry, PLATFORMS_BY_TYPE[sensor_type]
     )
@@ -214,9 +220,13 @@ async def async_migrate_entry(
         _LOGGER.debug("Migration to version 2.1 successful")
 
 
-async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Handle options update."""
-    await hass.config_entries.async_reload(entry.entry_id)
+async def _async_update_listener(
+    hass: HomeAssistant, entry: SwitchbotConfigEntry, previous_clock_zone: str
+) -> None:
+    """Reload options and write the clock once if its zone changed."""
+    clock_zone_changed = entry.options.get(CONF_CLOCK_TIME_ZONE, "") != previous_clock_zone
+    if await hass.config_entries.async_reload(entry.entry_id) and clock_zone_changed:
+        await async_update_clock(hass, entry.runtime_data, apply_zone=True)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:

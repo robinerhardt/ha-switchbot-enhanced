@@ -329,3 +329,29 @@ def test_device_clock_uses_selected_time_zone():
     assert clock_offset(winter, "Asia/Tokyo") == (9, 0)
     assert clock_offset(winter, "Europe/Berlin") == (1, 0)
     assert clock_offset(summer, "Europe/Berlin") == (2, 0)
+
+
+@pytest.mark.parametrize(("old_zone", "reload_ok", "writes"), [
+    ("Europe/Berlin", True, True), ("Asia/Tokyo", True, False), ("Europe/Berlin", False, False),
+])
+async def test_saving_clock_zone_applies_it_once(mock_meter_pro_coordinator, old_zone, reload_ok, writes):
+    from custom_components.switchbot_enhanced import _async_update_listener
+
+    coord = mock_meter_pro_coordinator
+    entry = coord.config_entry
+    entry.options = {"clock_time_zone": "Asia/Tokyo", "weather_sync_clock": False}
+    entry.runtime_data = coord
+    hass = MagicMock(state=CoreState.running)
+    hass.config_entries.async_reload = AsyncMock(return_value=reload_ok)
+    now = datetime(2026, 12, 1, tzinfo=timezone.utc)
+
+    with patch("custom_components.switchbot_enhanced.weather_sync.bluetooth.async_ble_device_from_address",
+               return_value=coord.ble_device), patch(
+        "custom_components.switchbot_enhanced.weather_sync.dt_util.utcnow", return_value=now
+    ):
+        await _async_update_listener(hass, entry, old_zone)
+
+    if writes:
+        coord.device.set_datetime.assert_awaited_once_with(int(now.timestamp()), 9, 0)
+    else:
+        coord.device.set_datetime.assert_not_awaited()

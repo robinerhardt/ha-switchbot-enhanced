@@ -207,7 +207,6 @@ class SwitchBotMeterProCO2PlayAlarmButton(SwitchbotEntity, ButtonEntity):
     _device: switchbot.SwitchbotMeterProCO2
     _attr_translation_key = "play_alarm_sound"
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
         super().__init__(coordinator)

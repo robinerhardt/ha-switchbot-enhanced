@@ -213,6 +213,35 @@ async def _async_sync_clock(device: Any, time_zone: str = "") -> None:
     await device.set_datetime(timestamp, offset_hours, minute_remainder)
 
 
+async def async_update_clock(
+    hass: HomeAssistant, coordinator: SwitchbotDataUpdateCoordinator, *, apply_zone: bool = False
+) -> None:
+    """Check the device clock or apply a newly selected zone immediately."""
+    if hass.state is not CoreState.running:
+        return
+    async with coordinator.display_lock:
+        if coordinator.unloading or hass.state is not CoreState.running:
+            return
+        device = coordinator.device
+        ble = bluetooth.async_ble_device_from_address(
+            hass, coordinator.ble_device.address, connectable=True
+        )
+        if ble is None:
+            if apply_zone:
+                _LOGGER.warning("Could not apply the new clock time zone for %s: Bluetooth is unavailable", coordinator.device_name)
+            return
+        device._device = ble
+        time_zone = coordinator.config_entry.options.get(CONF_CLOCK_TIME_ZONE, "")
+        try:
+            if apply_zone:
+                now = dt_util.utcnow()
+                await device.set_datetime(int(now.timestamp()), *clock_offset(now, time_zone))
+            else:
+                await _async_sync_clock(device, time_zone)
+        except Exception:
+            _LOGGER.warning("Clock sync failed for %s", coordinator.device_name, exc_info=True)
+
+
 @callback
 def async_setup_clock_sync(hass, coordinator):
     """Schedule independent clock checks for either meter model."""
@@ -223,22 +252,7 @@ def async_setup_clock_sync(hass, coordinator):
         return None
 
     async def check_clock(_now):
-        if hass.state is not CoreState.running:
-            return
-        async with coordinator.display_lock:
-            if coordinator.unloading or hass.state is not CoreState.running:
-                return
-            device = coordinator.device
-            ble = bluetooth.async_ble_device_from_address(
-                hass, coordinator.ble_device.address, connectable=True
-            )
-            if ble is None:
-                return
-            device._device = ble
-            try:
-                await _async_sync_clock(device, coordinator.config_entry.options.get(CONF_CLOCK_TIME_ZONE, ""))
-            except Exception:
-                _LOGGER.warning("Clock sync failed for %s", coordinator.device_name, exc_info=True)
+        await async_update_clock(hass, coordinator)
 
     return async_track_time_interval(hass, check_clock, timedelta(minutes=interval))
 
