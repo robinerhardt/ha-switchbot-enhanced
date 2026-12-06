@@ -100,3 +100,25 @@ async def test_display_readback(mock_meter_pro_coordinator, tail, date, battery)
     await battery_entity._async_read_value()
     assert date_entity.current_option == date
     assert battery_entity.is_on is battery
+
+
+async def test_usb_number_reads_confirmed_seconds(mock_meter_pro_co2_coordinator):
+    from custom_components.switchbot_enhanced.number import USBIntervalNumber
+    coord = mock_meter_pro_co2_coordinator
+    entity = USBIntervalNumber(coord)
+    coord.device.get_co2_update_interval_plugged.return_value = 7
+    with patch.object(entity, "async_write_ha_state"):
+        await entity.async_set_native_value(7)
+    coord.device.set_co2_update_interval_plugged.assert_awaited_once_with(7)
+    assert entity.native_value == 7
+
+
+async def test_date_rejects_unconfirmed_change(mock_meter_pro_coordinator):
+    from homeassistant.exceptions import HomeAssistantError
+    from custom_components.switchbot_enhanced.select import SwitchBotMeterProDateFormatSelect
+    coord = mock_meter_pro_coordinator
+    entity = SwitchBotMeterProDateFormatSelect(coord)
+    coord.device.get_device_settings.return_value = {"month_first": True}
+    with patch.object(entity, "async_write_ha_state"), pytest.raises(HomeAssistantError):
+        await entity.async_select_option("dd_mm")
+    assert entity.current_option == "mm_dd"

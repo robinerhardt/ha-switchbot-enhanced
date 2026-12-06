@@ -55,6 +55,7 @@ async def async_setup_entry(
             entities.extend(
                 [
                     SwitchBotMeterProCO2DisplayTimeOffsetNumber(coordinator),
+                    USBIntervalNumber(coordinator),
                     SwitchBotMeterProCO2ThresholdGoodNumber(coordinator),
                     SwitchBotMeterProCO2ThresholdModerateNumber(coordinator),
                     SwitchBotMeterProCO2WeatherTemperatureNumber(coordinator),
@@ -428,3 +429,32 @@ class SwitchBotMeterProCO2WeatherHumidityNumber(
         """Fetch the displayed outdoor humidity."""
         weather = await self._device.get_weather()
         self._attr_native_value = weather["humidity"]
+
+class USBIntervalNumber(SwitchbotConnectionPolledEntity, NumberEntity):
+    """Measurement interval used while the CO2 meter is USB powered."""
+
+    _attr_translation_key = "usb_interval_seconds"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+    _attr_native_min_value = 1
+    _attr_native_max_value = 65535
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}_usb_interval_seconds"
+
+    async def _async_read_value(self):
+        self._attr_native_value = await self._device.get_co2_update_interval_plugged()
+
+    @exception_handler
+    async def async_set_native_value(self, value):
+        if not 1 <= value <= 65535 or value != int(value):
+            raise ValueError("Enter a whole number of seconds between 1 and 65535")
+        async with self.coordinator.display_lock:
+            await self._device.set_co2_update_interval_plugged(int(value))
+            await self._async_read_value()
+        self.async_write_ha_state()
+        if self._attr_native_value != value:
+            raise ValueError("Meter did not confirm the USB interval")

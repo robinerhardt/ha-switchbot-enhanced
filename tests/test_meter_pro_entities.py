@@ -188,10 +188,12 @@ async def test_date_format_select(mock_meter_pro_coordinator):
     assert entity.options == ["mm_dd", "dd_mm"]
 
     with patch.object(entity, "async_write_ha_state"):
+        mock_meter_pro_coordinator.device.get_device_settings.return_value = {"month_first": False}
         await entity.async_select_option("dd_mm")
         mock_meter_pro_coordinator.device.set_date_display_format.assert_awaited_once_with(False)
         assert entity.current_option == "dd_mm"
 
+        mock_meter_pro_coordinator.device.get_device_settings.return_value = {"month_first": True}
         await entity.async_select_option("mm_dd")
         mock_meter_pro_coordinator.device.set_date_display_format.assert_awaited_with(True)
         assert entity.current_option == "mm_dd"
@@ -207,23 +209,18 @@ async def test_button_toggle_switches(mock_meter_pro_coordinator):
 
     await source_switch._async_read_value()
 
-    with patch.object(unit_switch, "async_write_ha_state"):
-        await unit_switch.async_turn_on()
-        mock_meter_pro_coordinator.device.set_button_toggle_unit.assert_awaited_once_with(True)
-        assert unit_switch.is_on is True
-
-        await unit_switch.async_turn_off()
-        mock_meter_pro_coordinator.device.set_button_toggle_unit.assert_awaited_with(False)
-        assert unit_switch.is_on is False
-
-    with patch.object(source_switch, "async_write_ha_state"):
-        await source_switch.async_turn_on()
-        mock_meter_pro_coordinator.device.set_button_toggle_data_source.assert_awaited_once_with(True)
-        assert source_switch.is_on is True
-
-        await source_switch.async_turn_off()
-        mock_meter_pro_coordinator.device.set_button_toggle_data_source.assert_awaited_with(False)
-        assert source_switch.is_on is False
+    device = mock_meter_pro_coordinator.device
+    for entity, field in [(unit_switch, "change_unit"), (source_switch, "change_data_source")]:
+        with patch.object(entity, "async_write_ha_state"):
+            device.get_button_function.return_value = {
+                "change_unit": field == "change_unit", "change_data_source": field == "change_data_source",
+            }
+            await entity.async_turn_on()
+            device.set_button_function.assert_awaited_with(**device.get_button_function.return_value)
+            assert entity.is_on
+            device.get_button_function.return_value = {"change_unit": False, "change_data_source": False}
+            await entity.async_turn_off()
+            assert not entity.is_on
 
 
 async def test_buzzer_volume_select(mock_meter_pro_co2_coordinator):

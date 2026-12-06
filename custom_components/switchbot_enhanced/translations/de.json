@@ -1,0 +1,47 @@
+{
+  "entity": {
+    "number": {
+      "usb_interval_seconds": {
+        "name": "CO₂-Messintervall (USB)"
+      }
+    },
+    "button": {
+      "force_co2_measurement": {
+        "name": "CO₂-Messwert aktualisieren"
+      },
+      "refresh_measurements": {
+        "name": "Temperatur und Luftfeuchte aktualisieren"
+      }
+    },
+    "select": {
+      "top_button_mode": {
+        "name": "Funktion der oberen Taste",
+        "state": {
+          "refresh": "Nur Messwerte aktualisieren",
+          "unit": "Temperatureinheit wechseln",
+          "source": "Anzeigequelle wechseln"
+        }
+      },
+      "date_format": {
+        "name": "Datumsformat",
+        "state": {
+          "mm_dd": "Monat/Tag",
+          "dd_mm": "Tag/Monat"
+        }
+      },
+      "co2_update_interval": {
+        "name": "CO₂-Messintervall (Batterie)",
+        "state": {
+          "10m": "10 minutes",
+          "30m": "30 minutes",
+          "5m": "5 minutes"
+        }
+      }
+    },
+    "switch": {
+      "display_data_source": {
+        "name": "OUT-Symbol anzeigen"
+      }
+    }
+  }
+}

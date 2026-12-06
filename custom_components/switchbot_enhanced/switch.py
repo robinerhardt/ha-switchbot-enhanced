@@ -17,6 +17,7 @@ from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .entity import (
     SwitchbotConnectionPolledEntity,
     exception_handler,
+    TopButtonSettings,
 )
 
 
@@ -167,95 +168,31 @@ class SwitchBotMeterProDisplayDataSourceSwitch(
         self.async_write_ha_state()
 
 
-class SwitchBotMeterProButtonToggleUnitSwitch(
-    SwitchbotConnectionPolledEntity, SwitchEntity, RestoreEntity
-):
-    """Switch to enable/disable toggling temperature unit via top physical button."""
+class _TopButtonSwitch(TopButtonSettings, SwitchbotConnectionPolledEntity, SwitchEntity):
+    _attr_entity_category = EntityCategory.CONFIG
 
-    _device: switchbot.SwitchbotMeterPro
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}-{self._attr_translation_key}"
+
+    def apply_button_settings(self, settings):
+        self._attr_is_on = settings[self.field]
+
+    @exception_handler
+    async def async_turn_on(self, **kwargs):
+        await self.write_button_settings(self.field == "change_unit", self.field == "change_data_source")
+
+    @exception_handler
+    async def async_turn_off(self, **kwargs):
+        await self.write_button_settings(False if self.field == "change_unit" else None,
+                                         False if self.field == "change_data_source" else None)
+
+
+class SwitchBotMeterProButtonToggleUnitSwitch(_TopButtonSwitch):
+    field = "change_unit"
     _attr_translation_key = "button_toggle_unit"
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_device_class = SwitchDeviceClass.SWITCH
-
-    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
-        """Initialize the switch."""
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.base_unique_id}-button_toggle_unit"
-        self._attr_is_on = False
-
-    async def async_added_to_hass(self) -> None:
-        """Handle entity added to hass."""
-        await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._attr_is_on = last_state.state == STATE_ON
-            self._device._button_change_unit = self._attr_is_on
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Fetch button function behavior from device."""
-        btn = await self._device.get_button_function()
-        self._attr_is_on = btn["change_unit"]
-        self._device._button_change_unit = self._attr_is_on
-
-    @exception_handler
-    @override
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable toggling unit on top button."""
-        await self._device.set_button_toggle_unit(True)
-        self._attr_is_on = True
-        self.async_write_ha_state()
-
-    @exception_handler
-    @override
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable toggling unit on top button."""
-        await self._device.set_button_toggle_unit(False)
-        self._attr_is_on = False
-        self.async_write_ha_state()
 
 
-class SwitchBotMeterProButtonToggleDataSourceSwitch(
-    SwitchbotConnectionPolledEntity, SwitchEntity, RestoreEntity
-):
-    """Switch to enable/disable toggling data source via top physical button."""
-
-    _device: switchbot.SwitchbotMeterPro
+class SwitchBotMeterProButtonToggleDataSourceSwitch(_TopButtonSwitch):
+    field = "change_data_source"
     _attr_translation_key = "button_toggle_data_source"
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_device_class = SwitchDeviceClass.SWITCH
-
-    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
-        """Initialize the switch."""
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.base_unique_id}-button_toggle_data_source"
-        self._attr_is_on = False
-
-    async def async_added_to_hass(self) -> None:
-        """Handle entity added to hass."""
-        await super().async_added_to_hass()
-        if (last_state := await self.async_get_last_state()) is not None:
-            self._attr_is_on = last_state.state == STATE_ON
-            self._device._button_change_data_source = self._attr_is_on
-
-    @override
-    async def _async_read_value(self) -> None:
-        """Fetch button function behavior from device."""
-        btn = await self._device.get_button_function()
-        self._attr_is_on = btn["change_data_source"]
-        self._device._button_change_data_source = self._attr_is_on
-
-    @exception_handler
-    @override
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable toggling data source on top button."""
-        await self._device.set_button_toggle_data_source(True)
-        self._attr_is_on = True
-        self.async_write_ha_state()
-
-    @exception_handler
-    @override
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable toggling data source on top button."""
-        await self._device.set_button_toggle_data_source(False)
-        self._attr_is_on = False
-        self.async_write_ha_state()

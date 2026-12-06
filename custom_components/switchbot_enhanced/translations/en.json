@@ -94,10 +94,10 @@
     },
     "button": {
       "force_co2_measurement": {
-        "name": "Force CO2 measurement"
+        "name": "Refresh CO₂ reading"
       },
       "refresh_measurements": {
-        "name": "Refresh temperature and humidity"
+        "name": "Refresh temperature and humidity readings"
       },
       "silence_alarm": {
         "name": "Silence alarm"
@@ -142,6 +142,9 @@
       },
       "weather_temperature": {
         "name": "Weather temperature"
+      },
+      "usb_interval_seconds": {
+        "name": "CO₂ measurement interval (USB)"
       }
     },
     "select": {
@@ -154,7 +157,7 @@
         }
       },
       "co2_update_interval": {
-        "name": "CO2 measurement interval",
+        "name": "CO₂ measurement interval (battery)",
         "state": {
           "10m": "10 minutes",
           "30m": "30 minutes",
@@ -204,11 +207,23 @@
           "12h": "12-hour (AM/PM)",
           "24h": "24-hour"
         }
+      },
+      "top_button_mode": {
+        "name": "Top button function",
+        "state": {
+          "refresh": "Refresh readings only",
+          "unit": "Change temperature unit",
+          "source": "Change display source"
+        }
       }
     },
     "sensor": {
-      "usb_measurement_interval": {"name": "USB CO₂ measurement interval"},
-      "report_threshold": {"name": "CO₂ reporting threshold"},
+      "usb_measurement_interval": {
+        "name": "USB CO₂ measurement interval"
+      },
+      "report_threshold": {
+        "name": "CO₂ reporting threshold"
+      },
       "firmware": {
         "name": "Firmware"
       },
@@ -221,7 +236,7 @@
         "name": "Battery indicator"
       },
       "display_data_source": {
-        "name": "Outdoor sensor display"
+        "name": "Show OUT icon on display"
       },
       "button_toggle_unit": {
         "name": "Top button toggle °C / °F"

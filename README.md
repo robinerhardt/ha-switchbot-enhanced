@@ -33,6 +33,8 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 
 On the CO₂ model, you can enable the **USB CO₂ measurement interval** and **CO₂ reporting threshold** diagnostic sensors to read the current settings in seconds and ppm.
 
+On the device page, enter a whole number of seconds under **CO₂ measurement interval (USB)**. The separate battery selector addresses the battery profile. **Top button function** controls the extra action performed when the top button refreshes the readings. **Show OUT icon on display** changes the IN/OUT label on both slots. Use **Display source (slot 2)** to choose the actual readings.
+
 Use **Set USB-powered CO2 measurement interval** to change the USB setting in seconds. The action reads the value back before reporting success. On either model, **Configure temperature or humidity alarm** updates one channel while preserving the other. Choose Celsius (−20 to 80 in tenths) or relative humidity (0 to 99 in whole percent), then select an inside-range, outside-range or off mode. [SwitchBot BLE settings](https://github.com/OpenWonderLabs/SwitchBotAPI-BLE/blob/latest/devicetypes/meter.md#meter-pro-and-meter-pro-co2-settings)
 
 Both models read the date format and battery-icon setting from the display profile when the firmware reports them. Missing or unrecognized settings appear as unknown.
