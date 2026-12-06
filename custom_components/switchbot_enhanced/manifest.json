@@ -1,6 +1,7 @@
 {
   "domain": "switchbot_enhanced",
   "name": "SwitchBot Meter Pro (Enhanced)",
+  "after_dependencies": ["recorder"],
   "bluetooth": [
     {
       "connectable": false,

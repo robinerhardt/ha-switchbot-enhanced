@@ -57,6 +57,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS_BY_TYPE = {
     SupportedModels.METER_PRO.value: [
+        Platform.BINARY_SENSOR,
         Platform.BUTTON,
         Platform.NUMBER,
         Platform.SELECT,
