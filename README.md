@@ -31,6 +31,10 @@ Bring local weather to your SwitchBot Meter Pro CO₂ display and unlock additio
 - Keep the official SwitchBot integration for locks, curtains and other devices.
 - No custom device firmware or additional ESP32 weather beacon is required for direct weather updates on the CO₂ model.
 
+On the CO₂ model, you can enable the **USB CO₂ measurement interval** and **CO₂ reporting threshold** diagnostic sensors to read the current settings in seconds and ppm.
+
+The optional **Active device alarm** diagnostic sensor shows the last polled alarm status on either model. For Meter Pro CO₂, the **Configure Meter Pro CO2 alarm** action accepts both limits (400–2000 ppm in 100 ppm steps) and an inside-range, outside-range or off mode.
+
 ## Compatibility
 
 | | Meter Pro | Meter Pro CO₂ |
@@ -48,7 +52,7 @@ Requires **Home Assistant 2026.11 or newer**. Automated library isolation and pl
 
 ## Installation
 
-**Do I need the official SwitchBot integration?** No. Enhanced discovers and connects to the Meter Pro and Meter Pro CO₂ independently. You need a Bluetooth adapter or a connectable Bluetooth proxy accessible to Home Assistant. Keep the [official SwitchBot Bluetooth integration](https://www.home-assistant.io/integrations/switchbot/) configured for any other devices or existing automations that use its entities.
+**Do I need the official SwitchBot integration?** No. Automatic discovery and manual setup accept only Meter Pro and Meter Pro CO₂. Enhanced connects to these two models independently. You need a Bluetooth adapter or a connectable Bluetooth proxy accessible to Home Assistant. Keep the [official SwitchBot Bluetooth integration](https://www.home-assistant.io/integrations/switchbot/) configured for any other devices or existing automations that use its entities.
 
 ### Home Assistant Marketplace (recommended)
 

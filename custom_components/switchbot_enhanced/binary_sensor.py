@@ -25,6 +25,8 @@ async def async_setup_entry(
     """Set up SwitchBot Meter Pro CO2 binary sensors based on a config entry."""
     coordinator = entry.runtime_data
     entities: list[BinarySensorEntity] = []
+    if isinstance(coordinator.device, switchbot.SwitchbotMeterPro):
+        entities.append(SwitchBotMeterProAlarmSensor(coordinator))
     if isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
         entities.append(SwitchBotMeterProCO2PowerBinarySensor(coordinator))
     async_add_entities(entities)
@@ -59,3 +61,19 @@ class SwitchBotMeterProCO2PowerBinarySensor(
         status = await self._device.get_power_status()
         self._attr_is_on = status["plugged_in"]
         self._device._override_state({"power_type_c": status["plugged_in"]})
+
+class SwitchBotMeterProAlarmSensor(SwitchbotConnectionPolledEntity, BinarySensorEntity):
+    """Report the last polled alarm state."""
+
+    _attr_translation_key = "active_alarm"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}-active_alarm"
+
+    async def _async_read_value(self) -> None:
+        status = await self._device.get_active_alarm_status()
+        mode = status["raw"]
+        self._attr_is_on = mode != 0 if mode in (0, 1, 2, 3) else None

@@ -86,6 +86,13 @@ async def async_setup_entry(
     ]
     if isinstance(coordinator.device, switchbot.SwitchbotMeterPro):
         sensor_entities.append(SwitchBotMeterProFirmwareSensor(coordinator))
+    if isinstance(coordinator.device, switchbot.SwitchbotMeterProCO2):
+        sensor_entities.extend([
+            SwitchBotCO2SettingSensor(coordinator, "usb_measurement_interval", "s",
+                                      coordinator.device.get_co2_update_interval_plugged),
+            SwitchBotCO2SettingSensor(coordinator, "report_threshold", "ppm",
+                                      coordinator.device.get_co2_report_threshold),
+        ])
     sensor_entities.append(SwitchbotRSSISensor(coordinator, "rssi"))
     async_add_entities(sensor_entities)
 
@@ -161,3 +168,19 @@ class SwitchbotRSSISensor(SwitchBotSensor):
         ):
             return service_info.rssi
         return None
+
+class SwitchBotCO2SettingSensor(SwitchbotConnectionPolledEntity, SensorEntity):
+    """Read a configuration value directly from the CO2 meter."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator, key, unit, read_setting):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.base_unique_id}-{key}"
+        self._attr_translation_key = key
+        self._attr_native_unit_of_measurement = unit
+        self._read_setting = read_setting
+
+    async def _async_read_value(self) -> None:
+        self._attr_native_value = await self._read_setting()

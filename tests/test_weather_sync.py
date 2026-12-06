@@ -231,3 +231,18 @@ def test_restart_keeps_weather_age_for_same_source(mock_meter_pro_co2_coordinato
     assert WeatherSynchronizer(MagicMock(), coordinator).last_good == reference
     coordinator.config_entry.options = {CONF_WEATHER_ENTITY: "weather.other"}
     assert WeatherSynchronizer(MagicMock(), coordinator).last_good > reference
+
+
+@pytest.mark.parametrize("mode,on,reverse", [("off", False, False), ("inside", True, True), ("outside", True, False)])
+async def test_configure_alarm(mock_meter_pro_co2_coordinator, mode, on, reverse):
+    from custom_components.switchbot_enhanced import services
+
+    entry = SimpleNamespace(runtime_data=mock_meter_pro_co2_coordinator)
+    call = MagicMock(data={"device_id": "meter", "mode": mode, "low_ppm": 500, "high_ppm": 1800})
+    with patch.object(services, "_async_get_switchbot_entry_for_device_id", return_value=entry), patch.object(
+        services.bluetooth, "async_ble_device_from_address"
+    ):
+        await services.async_set_co2_alarm(call)
+    entry.runtime_data.device.set_alert_co2.assert_awaited_once_with(
+        on=on, reverse=reverse, co2_low=500, co2_high=1800
+    )

@@ -65,3 +65,9 @@ async def test_enabling_weather_without_entity_keeps_options_open():
     )
 
     assert result["errors"] == {"base": "weather_entity_required"}
+
+
+def test_discovery_model_allowlist():
+    from custom_components.switchbot_enhanced.const import SUPPORTED_MODEL_TYPES, SwitchbotModel
+
+    assert set(SUPPORTED_MODEL_TYPES) == {SwitchbotModel.METER_PRO, SwitchbotModel.METER_PRO_CO2}

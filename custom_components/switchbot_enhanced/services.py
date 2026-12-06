@@ -216,6 +216,30 @@ async def async_meter_pro_send_raw_command(call: ServiceCall) -> ServiceResponse
     return {"response": result.hex() if result is not None else None}
 
 
+async def async_set_co2_alarm(call: ServiceCall) -> None:
+    """Set both alarm boundaries and the mode in one transaction."""
+    low = call.data["low_ppm"]
+    high = call.data["high_ppm"]
+    if low >= high or low % 100 or high % 100:
+        raise ServiceValidationError("Use increasing boundaries in steps of 100 ppm")
+    entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
+    coordinator = entry.runtime_data
+    device = coordinator.device
+    if not isinstance(device, switchbot.SwitchbotMeterProCO2):
+        raise ServiceValidationError("CO2 alarms require Meter Pro CO2")
+    async with coordinator.display_lock:
+        ble = bluetooth.async_ble_device_from_address(
+            call.hass, coordinator.ble_device.address, connectable=True
+        )
+        if not ble or coordinator.unloading:
+            raise ServiceValidationError("Device is unavailable")
+        device._device = ble
+        mode = call.data["mode"]
+        await device.set_alert_co2(
+            on=mode != "off", co2_low=low, co2_high=high, reverse=mode == "inside"
+        )
+
+
 async def async_read_history(call: ServiceCall) -> ServiceResponse:
     """Preview a bounded batch without changing recorder data or device settings."""
     entry = _async_get_switchbot_entry_for_device_id(call.hass, call.data[ATTR_DEVICE_ID])
@@ -247,6 +271,16 @@ async def async_read_history(call: ServiceCall) -> ServiceResponse:
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Set up the services for the SwitchBot integration."""
+    boundary = vol.All(int, vol.Range(min=400, max=2000))
+    hass.services.async_register(
+        DOMAIN, "meter_pro_set_co2_alarm", async_set_co2_alarm,
+        schema=vol.Schema({
+            vol.Required(ATTR_DEVICE_ID): cv.string,
+            vol.Required("low_ppm"): boundary,
+            vol.Required("high_ppm"): boundary,
+            vol.Required("mode"): vol.In(["off", "inside", "outside"]),
+        }),
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_SET_WEATHER,

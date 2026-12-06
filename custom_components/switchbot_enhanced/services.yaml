@@ -162,3 +162,34 @@ meter_pro_read_history:
           min: 1
           max: 64
           mode: box
+
+meter_pro_set_co2_alarm:
+  name: Configure Meter Pro CO2 alarm
+  description: Set both alarm boundaries and choose when the device alerts.
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: switchbot_enhanced
+    mode:
+      required: true
+      selector:
+        select:
+          options: ["off", "inside", "outside"]
+    low_ppm:
+      required: true
+      selector:
+        number:
+          min: 400
+          max: 2000
+          step: 100
+          unit_of_measurement: ppm
+    high_ppm:
+      required: true
+      selector:
+        number:
+          min: 400
+          max: 2000
+          step: 100
+          unit_of_measurement: ppm

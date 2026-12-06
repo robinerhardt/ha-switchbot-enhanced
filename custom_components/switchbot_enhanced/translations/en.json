@@ -85,6 +85,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "active_alarm": {
+        "name": "Active device alarm"
+      },
       "usb_c_status": {
         "name": "USB-C power"
       }
@@ -204,6 +207,8 @@
       }
     },
     "sensor": {
+      "usb_measurement_interval": {"name": "USB CO₂ measurement interval"},
+      "report_threshold": {"name": "CO₂ reporting threshold"},
       "firmware": {
         "name": "Firmware"
       },

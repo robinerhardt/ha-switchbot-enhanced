@@ -717,3 +717,13 @@ async def test_usb_c_status_binary_sensor(mock_meter_pro_co2_coordinator):
     mock_meter_pro_co2_coordinator.device.parsed_data = {}
     await sensor._async_read_value()
     assert sensor.is_on is False
+
+
+@pytest.mark.parametrize(("mode", "active"), [(0, False), (1, True), (2, True), (3, True), (4, None)])
+async def test_active_alarm_modes(mock_meter_pro_coordinator, mode, active):
+    from custom_components.switchbot_enhanced.binary_sensor import SwitchBotMeterProAlarmSensor
+
+    sensor = SwitchBotMeterProAlarmSensor(mock_meter_pro_coordinator)
+    mock_meter_pro_coordinator.device.get_active_alarm_status = AsyncMock(return_value={"raw": mode})
+    await sensor._async_read_value()
+    assert sensor.is_on is active
