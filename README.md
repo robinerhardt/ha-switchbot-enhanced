@@ -153,4 +153,4 @@ This independent fork focuses on dependency isolation, compatibility and documen
 
 ## License
 
-The integration is licensed under the [Apache License 2.0](LICENSE). The bundled PySwitchbot library retains its original [MIT license](custom_components/switchbot_enhanced/_vendor/LICENSE). See [fork maintenance](docs/FORK.md) and [vendored dependency details](custom_components/switchbot_enhanced/_vendor/README.md) for the pinned source revision.
+The integration is licensed under the [Apache License 2.0](LICENSE). The bundled PySwitchbot library retains its original [MIT license](custom_components/switchbot_enhanced/_vendor/LICENSE). See [attribution and modification notices](custom_components/switchbot_enhanced/NOTICE), [fork maintenance](docs/FORK.md) and [vendored dependency details](custom_components/switchbot_enhanced/_vendor/README.md) for the pinned source revision. The integration directory includes a copy of the Apache license so it accompanies manual and marketplace installations. SwitchBot artwork is not claimed as original project artwork.

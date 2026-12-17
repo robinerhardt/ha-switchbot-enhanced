@@ -57,6 +57,8 @@ gh api "repos/home-assistant/core/commits?path=homeassistant/components/switchbo
 gh api repos/home-assistant/core/commits/<FULL_SHA> \
   --jq '.files[] | select(.filename | test("switchbot/(__init__|config_flow|coordinator|entity|manifest|sensor|binary_sensor|button|number|select|switch|services)")) | "#### " + .filename + "\n" + .patch'
 # 3. Port by hand (cherry-pick does not apply: domain and scope differ),
+#    retain upstream copyright/license notices and prominent change notices in modified files,
+#    keep the JSON modification list in custom_components/switchbot_enhanced/NOTICE current,
 #    run hassfest + HACS validation, note the new HEAD SHA here.
 ```
 
