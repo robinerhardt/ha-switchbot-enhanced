@@ -1,0 +1,33 @@
+SwitchBot Meter Pro Enhanced for Home Assistant
+Copyright for original contributions: Robin Erhardt and contributors.
+Original copyright and attribution rights remain with their respective holders.
+
+License: Apache License, Version 2.0 (see LICENSE in this directory).
+
+This independent fork derives from the Home Assistant Core SwitchBot integration
+(https://github.com/home-assistant/core/tree/dev/homeassistant/components/switchbot),
+Mathis Müller's enhanced integration (https://github.com/mathismueller/ha-switchbot),
+and RReverser's fork (https://github.com/RReverser/ha-switchbot).
+Credit to Daniel Hjelseth Høyer, RenierM26, murtas, Eloston, dsypniewski, zerzhang
+and all upstream authors and contributors. See the repository's README and docs/FORK.md
+for upstream revisions and maintenance history.
+
+This fork modifies the shared integration code, including dependency isolation,
+the Meter Pro scope, BLE compatibility, configuration, weather and display controls,
+clock synchronization, and history handling. Modified Python and YAML files carry
+a notice. The following modified schema-constrained JSON files are additionally
+identified here, because JSON does not support comments and Home Assistant validates
+their keys:
+- manifest.json: namespace, compatibility, dependency and integration metadata
+- translations/en.json: revised and additional Meter Pro messages
+
+The private vendored PySwitchbot library derives from
+https://github.com/RReverser/pySwitchbot/tree/c1b07311efd344ed9c4f49e44b82195084af6c9f
+and remains under its original MIT license, in _vendor/LICENSE. Copyright (c) 2018
+Daniel Høyer Iversen. See _vendor/README.md. The vendored source and its original
+license are not relicensed under Apache-2.0.
+
+The SwitchBot icon is unchanged from the upstream integration fork
+(https://github.com/RReverser/ha-switchbot/tree/main/custom_components/switchbot_enhanced/brand).
+SwitchBot names and branding belong to their respective owners. The software license
+does not grant additional trademark rights; the project is unofficial and independent.

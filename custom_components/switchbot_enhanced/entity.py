@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modified for SwitchBot Meter Pro Enhanced by Robin Erhardt and contributors.
+# Based on the upstream Home Assistant SwitchBot integration and its forks; see NOTICE.
+
 """An abstract class common to all Switchbot entities."""
 
 from collections.abc import Callable, Coroutine, Mapping
